@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jadara University — Student Document Request Management System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Cairo', 'system-ui', '-apple-system', 'sans-serif'],
+            ar: ['Cairo', 'Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            jadara: {
+              navy: '#0B3C6D',
+              navyDark: '#072A4D',
+              teal: '#0E7490',
+              green: '#15803D',
+              emerald: '#059669',
+              light: '#F0F6FA'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Inter', system-ui, sans-serif; }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      font-size: 0.75rem; font-weight: 600; padding: 0.22rem 0.6rem;
+      border-radius: 9999px; white-space: nowrap;
+    }
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Print styling: print ONLY the formatted sample document */
+    @media print {
+      body > *:not(#print-portal) { display: none !important; }
+      #print-portal {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+      .doc-paper {
+        box-shadow: none !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+    }
+    #print-portal { display: none; }
+    .doc-watermark {
+      position: relative;
+      overflow: hidden;
+    }
+    .doc-watermark::before {
+      content: attr(data-watermark);
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.75rem;
+      font-weight: 800;
+      color: rgba(11, 60, 109, 0.055);
+      transform: rotate(-28deg);
+      pointer-events: none;
+      letter-spacing: 0.08em;
+      text-align: center;
+      z-index: 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-4 end-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-auto pointer-events-none"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/55 backdrop-blur-[2px] p-3 sm:p-5">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden fade-in"></div>
+  </div>
+
+  <!-- Dedicated Print Portal (populated automatically when printing a document) -->
+  <div id="print-portal"></div>
+
+  <!-- Persistent Top App Header -->
+  <header id="app-header" class="no-print hidden sticky top-0 z-30 bg-jadara-navy text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 64 64" class="w-6 h-6" aria-hidden="true">
+              <polygon points="32,6 60,28 48,28 32,16 16,28 4,28" fill="#ffffff"/>
+              <rect x="23" y="16" width="5" height="14" rx="1" fill="#ffffff"/>
+              <rect x="36" y="18" width="5" height="12" rx="1" fill="#ffffff"/>
+              <path d="M8,32 C22,26 42,26 56,32 L32,58 Z" fill="#16A34A"/>
+              <path d="M22,36 C32,31 44,31 50,36 C42,46 34,52 28,54 C18,48 16,41 22,36 Z" fill="#38BDF8"/>
+              <circle cx="38" cy="49" r="4" fill="#FDE68A" stroke="#ffffff" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold tracking-tight truncate" data-i18n="univName">JADARA UNIVERSITY</div>
+            <div class="text-[11px] text-sky-200 truncate hidden sm:block" data-i18n="sysTitle">Student Document Request Management System</div>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav id="desktop-nav" class="hidden md:flex items-center gap-1"></nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-lang-header" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/40 transition" aria-label="Switch Language">
+            <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+            <span id="lang-label-header">العربية</span>
+          </button>
+          <span id="header-role-badge" class="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/15 border border-white/20"></span>
+          <button id="btn-logout" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span id="logout-label">Logout</span>
+          </button>
+          <button id="btn-mobile-menu" type="button" class="md:hidden inline-flex items-center justify-center p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" aria-label="Toggle Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation -->
+      <nav id="mobile-nav" class="hidden md:hidden pb-3 pt-1 border-t border-white/15 flex flex-col gap-1"></nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="app-main" class="no-print flex-1"></main>
+
+  <!-- Footer -->
+  <footer class="no-print bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span id="footer-text">Systems Analysis &amp; Design (Group 5) — Classroom Simulation Prototype (Fictional Data Only)</span>
+      <div class="flex items-center gap-4">
+        <button id="btn-footer-templates" type="button" class="text-jadara-teal hover:underline font-medium inline-flex items-center gap-1">
+          <i data-lucide="printer" class="w-3 h-3"></i>
+          <span id="footer-templates-label">Sample Document Templates</span>
+        </button>
+        <button id="btn-reset-demo" type="button" class="text-jadara-navy hover:underline font-medium inline-flex items-center gap-1">
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          <span id="footer-reset-label">Reset Sample Data</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Bilingual Dictionary (English & Arabic)
+    // =========================================================================
+    const I18N = {
+      en: {
+        langToggle: 'العربية',
+        univName: 'JADARA UNIVERSITY',
+        univSub: 'Irbid, Jordan',
+        sysTitle: 'Student Document Request Management System',
+        deanship: 'Deanship of Admission and Registration',
+        footerText: 'Systems Analysis & Design (Group 5) — Classroom Simulation Prototype (Fictional Data Only)',
+        resetDemo: 'Reset Sample Data',
+        sampleTemplates: 'Sample Document Templates',
+        logout: 'Logout',
+        badgeProto: 'Chapter 5 Interactive Prototype',
+        roleBasedAccess: 'Role-Based Access',
+        lifecycleHint: 'Status Lifecycle: Pending → Under Review → Approved → Completed (or Rejected)',
+        loginIntro: 'A classroom simulation modeling the request workflow for three student documents:',
+        signInTitle: 'Sign In',
+        signInSub: 'Enter your university ID (or staff ID) and password to open your dashboard.',
+        username: 'University / Staff ID (Username)',
+        usernamePh: 'e.g., 202410313',
+        password: 'Password',
+        passwordPh: 'Enter password',
+        loginBtn: 'Login',
+        loginMissingErr: 'Please enter both your ID and password.',
+        loginInvalidErr: 'Invalid ID or password. Please verify your credentials and try again.',
+        quickDemo: 'Quick Demo Sign-In (Fictional Accounts)',
+        demoPwNote: 'Password for all demo accounts:',
+        alsoStudent: 'Team IDs:',
+        // Roles
+        roleStudent: 'Student',
+        roleEmployee: 'Employee',
+        roleAdmin: 'Administrator',
+        // Nav
+        navDashboard: 'Dashboard',
+        navNewRequest: 'New Request',
+        navMyRequests: 'My Requests',
+        navSubmitted: 'Submitted Requests',
+        navManageUsers: 'Manage Users',
+        navManageDocs: 'Manage Document Types',
+        navTemplates: 'Document Templates',
+        // Statuses
+        stAll: 'All',
+        stPending: 'Pending',
+        stUnderReview: 'Under Review',
+        stApproved: 'Approved',
+        stCompleted: 'Completed',
+        stRejected: 'Rejected',
+        // Student
+        studentWorkspace: 'Student Workspace',
+        welcome: 'Welcome,',
+        studentIdLabel: 'Student ID:',
+        studentSub: 'Submit and track your document requests in one place.',
+        newDocReqBtn: 'New Document Request',
+        submitSuccessPrefix: 'Request submitted successfully! Your unique tracking number is',
+        submitSuccessMid: 'with initial status',
+        kpiTotalReq: 'Total Requests',
+        kpiActive: 'Active / In Progress',
+        kpiCompleted: 'Completed',
+        kpiRejected: 'Rejected',
+        docTypeLabel: 'Document Type',
+        selectDocOpt: '-- Select a document type --',
+        noteLabel: 'Purpose / Additional Note',
+        optional: '(optional)',
+        notePh: 'e.g., Needed for internship application...',
+        submitReqBtn: 'Submit Request',
+        reqErrSelectDoc: 'Please select a document type before submitting.',
+        reqFormHint: 'Each submitted request receives a unique request number and starts with status Pending.',
+        myRequestsTitle: 'My Requests',
+        noReqTitle: 'No requests found for this view.',
+        noReqSub: 'Submit a new document request using the form or clear your status filter.',
+        thReqNo: 'Request No.',
+        thDocType: 'Document Type',
+        thDate: 'Date',
+        thCurrentStatus: 'Current Status',
+        thActions: 'Actions',
+        btnTrack: 'Track',
+        btnPrintDoc: 'Print / Preview',
+        statusValuesLabel: 'Status values:',
+        // Employee
+        empWorkspace: 'Employee Review Workspace',
+        empTitle: 'Submitted Document Requests',
+        empSignedInAs: 'Signed in as',
+        empSub: 'Review details, update status, and record decisions.',
+        kpiPending: 'Pending Review',
+        kpiUnderReview: 'Under Review',
+        kpiApprovedWait: 'Approved (Awaiting Completion)',
+        kpiClosed: 'Closed (Completed / Rejected)',
+        empSearchPh: 'Search by request no., student, or document...',
+        noMatchReq: 'No matching requests found.',
+        thStudentRef: 'Student Ref',
+        thStatus: 'Status',
+        reqDetailsTitle: 'Request Details & Review',
+        selectReqHint: 'Select a request from the list to inspect details and update its status.',
+        lblStudent: 'Student',
+        lblStudentRef: 'Student Reference',
+        lblReqDate: 'Request Date',
+        lblNote: 'Note / Purpose',
+        lblReviewComment: 'Review Comment (recorded in Status History)',
+        reviewCommentPh: 'Optional decision note...',
+        btnMarkReview: 'Mark Under Review',
+        btnApprove: 'Approve',
+        btnReject: 'Reject',
+        btnMarkCompleted: 'Mark Completed',
+        fr12Hint: 'Matches FR-12: Approved requests proceed to Completed when simulated processing finishes.',
+        finalizedNote: 'This request is finalized as',
+        finalizedNote2: 'All changes are recorded in status history.',
+        d4LogTitle: 'Status History (D4 Log)',
+        btnPreviewSample: 'Preview Printable Template',
+        // Admin
+        adminWorkspace: 'Administrator Workspace',
+        adminTitle: 'System Administration',
+        adminSub: 'Manage basic user roles and supported document categories (no academic approval actions).',
+        kpiUsers: 'Registered Users',
+        kpiActiveDocs: 'Active Document Types',
+        kpiAuditLogs: 'Audit Log Entries',
+        userRoleMgmt: 'User & Role Management',
+        btnAddUser: 'Add User',
+        thUsername: 'Username',
+        thFullName: 'Full Name',
+        thAssignedRole: 'Assigned Role',
+        thAction: 'Action',
+        btnEdit: 'Edit',
+        docCategories: 'Document Categories',
+        btnAdd: 'Add',
+        active: 'Active',
+        inactive: 'Inactive',
+        btnDisable: 'Disable',
+        btnEnable: 'Enable',
+        syncHint: 'Changes here immediately sync with the Student Dashboard request dropdown.',
+        auditTrailTitle: 'Recent Status Audit Trail',
+        auditTrailSub: '(Read-only view of D4 Status History)',
+        thTimestamp: 'Timestamp',
+        thNewStatus: 'New Status',
+        thChangedBy: 'Changed By',
+        thComment: 'Comment',
+        // Modals
+        trackingTitle: 'Request Tracking —',
+        updatedBy: 'Updated by:',
+        close: 'Close',
+        cancel: 'Cancel',
+        saveChanges: 'Save Changes',
+        addNewUser: 'Add New User',
+        editUserRole: 'Edit User & Role',
+        refIdLabel: 'Reference ID',
+        refIdOpt: '(Student / Staff ID)',
+        defaultPwHint: 'Default demo password for new users:',
+        errRequired: 'Please complete all required fields.',
+        errDupUser: 'That username already exists. Please choose a unique username.',
+        addDocCat: 'Add Document Category',
+        editDocCat: 'Edit Document Category',
+        catName: 'Category Name',
+        catDesc: 'Description',
+        catActiveChk: 'Active (visible in Student request form)',
+        errDocNameReq: 'Document category name is required.',
+        errDupDoc: 'A document category with that name already exists.',
+        // Templates gallery
+        templatesPageTitle: 'Printable Document Templates',
+        templatesPageSub: 'Preview and print simulated sample copies of the three supported university documents. All documents carry a simulation watermark and contain fictional data only.',
+        btnOpenPrint: 'Preview & Print',
+        printNowBtn: 'Print Document',
+        switchDocLang: 'Switch Language / تغيير اللغة',
+        watermarkText: 'SIMULATED SAMPLE — NOT OFFICIAL',
+        simulatedNote: 'Academic Simulation Prototype • Fictional Data Only • Not an Official University Certificate',
+        refNumber: 'Ref. No.',
+        issueDate: 'Issue Date',
+        // Toasts
+        toastReset: 'Sample classroom data has been reset.',
+        toastSignedOut: 'Signed out from',
+        toastSignedIn: 'Signed in as',
+        toastSubmitted: 'Submitted',
+        toastUpdated: 'updated to',
+        toastLogged: 'and logged in history.',
+        toastDocStatus: 'is now'
+      },
+      ar: {
+        langToggle: 'English',
+        univName: 'جامعة جدارا',
+        univSub: 'إربد، الأردن',
+        sysTitle: 'نظام إدارة طلبات الوثائق الطلابية',
+        deanship: 'عمادة القبول والتسجيل',
+        footerText: 'تحليل وتصميم النظم (المجموعة 5) — نموذج محاكاة أكاديمي (بيانات افتراضية فقط)',
+        resetDemo: 'إعادة ضبط البيانات التجريبية',
+        sampleTemplates: 'نماذج الوثائق للطباعة',
+        logout: 'تسجيل الخروج',
+        badgeProto: 'نموذج تفاعلي — الفصل الخامس',
+        roleBasedAccess: 'صلاحيات حسب الدور',
+        lifecycleHint: 'دورة حياة الطلب: قيد الانتظار ← قيد المراجعة ← تمت الموافقة ← مكتمل (أو مرفوض)',
+        loginIntro: 'محاكاة دراسية توضّح سير عمل طلبات ثلاث وثائق طلابية:',
+        signInTitle: 'تسجيل الدخول',
+        signInSub: 'أدخل الرقم الجامعي (أو الوظيفي) وكلمة المرور للوصول إلى لوحة التحكم الخاصة بدورك.',
+        username: 'الرقم الجامعي / الوظيفي (اسم المستخدم)',
+        usernamePh: 'مثال: 202410313',
+        password: 'كلمة المرور',
+        passwordPh: 'أدخل كلمة المرور',
+        loginBtn: 'دخول',
+        loginMissingErr: 'يرجى إدخال الرقم الجامعي/الوظيفي وكلمة المرور.',
+        loginInvalidErr: 'الرقم الجامعي/الوظيفي أو كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.',
+        quickDemo: 'دخول سريع للحسابات التجريبية (بيانات افتراضية)',
+        demoPwNote: 'كلمة المرور لجميع الحسابات التجريبية:',
+        alsoStudent: 'أرقام الفريق الجامعية:',
+        roleStudent: 'طالب',
+        roleEmployee: 'موظف',
+        roleAdmin: 'مدير النظام',
+        navDashboard: 'الرئيسية',
+        navNewRequest: 'طلب جديد',
+        navMyRequests: 'طلباتي',
+        navSubmitted: 'الطلبات المقدّمة',
+        navManageUsers: 'إدارة المستخدمين',
+        navManageDocs: 'إدارة أنواع الوثائق',
+        navTemplates: 'نماذج الوثائق',
+        stAll: 'الكل',
+        stPending: 'قيد الانتظار',
+        stUnderReview: 'قيد المراجعة',
+        stApproved: 'تمت الموافقة',
+        stCompleted: 'مكتمل',
+        stRejected: 'مرفوض',
+        studentWorkspace: 'لوحة الطالب',
+        welcome: 'مرحباً،',
+        studentIdLabel: 'الرقم الجامعي:',
+        studentSub: 'قدّم طلبات الوثائق وتابع حالتها خطوة بخطوة في مكان واحد.',
+        newDocReqBtn: 'طلب وثيقة جديدة',
+        submitSuccessPrefix: 'تم إرسال الطلب بنجاح! رقم التتبع الخاص بك هو',
+        submitSuccessMid: 'والحالة الأولية هي',
+        kpiTotalReq: 'إجمالي الطلبات',
+        kpiActive: 'قيد التنفيذ',
+        kpiCompleted: 'مكتملة',
+        kpiRejected: 'مرفوضة',
+        docTypeLabel: 'نوع الوثيقة',
+        selectDocOpt: '-- اختر نوع الوثيقة --',
+        noteLabel: 'الغرض / ملاحظة إضافية',
+        optional: '(اختياري)',
+        notePh: 'مثال: مطلوبة للتقديم على منحة أو تدريب...',
+        submitReqBtn: 'إرسال الطلب',
+        reqErrSelectDoc: 'يرجى اختيار نوع الوثيقة قبل إرسال الطلب.',
+        reqFormHint: 'يحصل كل طلب مُرسل على رقم تتبع فريد ويبدأ بحالة «قيد الانتظار».',
+        myRequestsTitle: 'طلباتي',
+        noReqTitle: 'لا توجد طلبات مطابقة للعرض الحالي.',
+        noReqSub: 'قدّم طلباً جديداً من النموذج أو أزل فلتر الحالة.',
+        thReqNo: 'رقم الطلب',
+        thDocType: 'نوع الوثيقة',
+        thDate: 'التاريخ',
+        thCurrentStatus: 'الحالة الحالية',
+        thActions: 'إجراءات',
+        btnTrack: 'تتبع',
+        btnPrintDoc: 'معاينة / طباعة',
+        statusValuesLabel: 'قيم الحالات:',
+        empWorkspace: 'لوحة مراجعة الموظف',
+        empTitle: 'طلبات الوثائق المقدّمة',
+        empSignedInAs: 'تم الدخول باسم',
+        empSub: 'راجع تفاصيل الطلب، حدّث حالته، وسجّل قرار المراجعة.',
+        kpiPending: 'بانتظار المراجعة',
+        kpiUnderReview: 'قيد المراجعة',
+        kpiApprovedWait: 'تمت الموافقة (بانتظار الإكمال)',
+        kpiClosed: 'مغلقة (مكتمل / مرفوض)',
+        empSearchPh: 'ابحث برقم الطلب أو اسم الطالب أو الوثيقة...',
+        noMatchReq: 'لا توجد طلبات مطابقة للبحث.',
+        thStudentRef: 'بيانات الطالب',
+        thStatus: 'الحالة',
+        reqDetailsTitle: 'تفاصيل الطلب والمراجعة',
+        selectReqHint: 'اختر طلباً من القائمة لعرض تفاصيله وتحديث حالته.',
+        lblStudent: 'الطالب',
+        lblStudentRef: 'الرقم الجامعي',
+        lblReqDate: 'تاريخ الطلب',
+        lblNote: 'الملاحظة / الغرض',
+        lblReviewComment: 'ملاحظة المراجعة (تُسجّل في سجل الحالات)',
+        reviewCommentPh: 'ملاحظة اختيارية حول القرار...',
+        btnMarkReview: 'تحويل إلى قيد المراجعة',
+        btnApprove: 'موافقة',
+        btnReject: 'رفض',
+        btnMarkCompleted: 'تعيين كمكتمل',
+        fr12Hint: 'يتوافق مع المتطلب FR-12: تنتقل الطلبات الموافق عليها إلى «مكتمل» عند إنهاء المعالجة التجريبية.',
+        finalizedNote: 'تم إغلاق هذا الطلب بالحالة النهائية:',
+        finalizedNote2: 'جميع التغييرات موثّقة في سجل الحالات.',
+        d4LogTitle: 'سجل تغييرات الحالة (D4)',
+        btnPreviewSample: 'معاينة نموذج الطباعة',
+        adminWorkspace: 'لوحة مدير النظام',
+        adminTitle: 'إدارة النظام',
+        adminSub: 'إدارة أدوار المستخدمين الأساسية وأنواع الوثائق المدعومة (دون صلاحيات الموافقة الأكاديمية).',
+        kpiUsers: 'المستخدمون المسجّلون',
+        kpiActiveDocs: 'الوثائق المفعّلة',
+        kpiAuditLogs: 'سجلات التدقيق',
+        userRoleMgmt: 'إدارة المستخدمين والأدوار',
+        btnAddUser: 'إضافة مستخدم',
+        thUsername: 'اسم المستخدم',
+        thFullName: 'الاسم الكامل',
+        thAssignedRole: 'الدور',
+        thAction: 'إجراء',
+        btnEdit: 'تعديل',
+        docCategories: 'فئات الوثائق',
+        btnAdd: 'إضافة',
+        active: 'مفعّل',
+        inactive: 'معطّل',
+        btnDisable: 'تعطيل',
+        btnEnable: 'تفعيل',
+        syncHint: 'تنعكس التغييرات هنا فوراً على قائمة طلبات الوثائق لدى الطالب.',
+        auditTrailTitle: 'أحدث حركات سجل الحالات',
+        auditTrailSub: '(عرض للقراءة فقط من مخزن D4)',
+        thTimestamp: 'الوقت والتاريخ',
+        thNewStatus: 'الحالة الجديدة',
+        thChangedBy: 'بواسطة',
+        thComment: 'الملاحظة',
+        trackingTitle: 'تتبع الطلب —',
+        updatedBy: 'تم التحديث بواسطة:',
+        close: 'إغلاق',
+        cancel: 'إلغاء',
+        saveChanges: 'حفظ التغييرات',
+        addNewUser: 'إضافة مستخدم جديد',
+        editUserRole: 'تعديل المستخدم والدور',
+        refIdLabel: 'الرقم المرجعي',
+        refIdOpt: '(رقم الطالب / الموظف)',
+        defaultPwHint: 'كلمة المرور الافتراضية للمستخدم الجديد:',
+        errRequired: 'يرجى تعبئة جميع الحقول المطلوبة.',
+        errDupUser: 'اسم المستخدم موجود مسبقاً. يرجى اختيار اسم آخر.',
+        addDocCat: 'إضافة فئة وثيقة',
+        editDocCat: 'تعديل فئة الوثيقة',
+        catName: 'اسم الوثيقة',
+        catDesc: 'الوصف',
+        catActiveChk: 'مفعّلة (تظهر في نموذج طلب الطالب)',
+        errDocNameReq: 'اسم فئة الوثيقة مطلوب.',
+        errDupDoc: 'توجد فئة وثيقة بنفس الاسم مسبقاً.',
+        templatesPageTitle: 'نماذج الوثائق القابلة للطباعة',
+        templatesPageSub: 'عاين واطبع نماذج تجريبية للوثائق الجامعية الثلاث المدعومة في النظام. جميع النماذج تحمل علامة مائية توضّح أنها لأغراض المحاكاة فقط وببيانات افتراضية.',
+        btnOpenPrint: 'معاينة وطباعة',
+        printNowBtn: 'طباعة الوثيقة',
+        switchDocLang: 'تغيير اللغة / Switch Language',
+        watermarkText: 'نموذج محاكاة — غير رسمي',
+        simulatedNote: 'نموذج محاكاة أكاديمي • بيانات افتراضية فقط • ليست وثيقة جامعية رسمية',
+        refNumber: 'الرقم المرجعي',
+        issueDate: 'تاريخ الإصدار',
+        toastReset: 'تمت إعادة ضبط البيانات التجريبية بنجاح.',
+        toastSignedOut: 'تم تسجيل الخروج من حساب',
+        toastSignedIn: 'تم تسجيل الدخول باسم',
+        toastSubmitted: 'تم إرسال الطلب',
+        toastUpdated: 'تم تحديث الطلب إلى',
+        toastLogged: 'وتسجيله في سجل الحالات.',
+        toastDocStatus: 'أصبحت حالتها الآن'
+      }
+    };
+
+    const STATUS_TO_KEY = {
+      'All': 'stAll',
+      'Pending': 'stPending',
+      'Under Review': 'stUnderReview',
+      'Approved': 'stApproved',
+      'Completed': 'stCompleted',
+      'Rejected': 'stRejected'
+    };
+
+    const ROLE_TO_KEY = {
+      'Student': 'roleStudent',
+      'Employee': 'roleEmployee',
+      'Administrator': 'roleAdmin'
+    };
+
+    // =========================================================================
+    // Conceptual Data Model (Mirrors Chapter 4 ERD)
+    // =========================================================================
+    function createInitialData() {
+      return {
+        roles: [
+          { roleId: 1, roleName: 'Student' },
+          { roleId: 2, roleName: 'Employee' },
+          { roleId: 3, roleName: 'Administrator' }
+        ],
+        users: [
+          {
+            userId: 101, username: '202410313', password: 'password123',
+            fullName: 'Yousef Al Shboul', fullNameAr: 'يوسف الشبول',
+            studentRef: '202410313', roleId: 1,
+            faculty: 'Faculty of Information Technology', facultyAr: 'كلية تكنولوجيا المعلومات',
+            major: 'Computer Science', majorAr: 'علوم الحاسوب',
+            degree: 'Bachelor (B.Sc.)', degreeAr: 'بكالوريوس',
+            academicLevel: 'Third Year', academicLevelAr: 'السنة الثالثة'
+          },
+          {
+            userId: 102, username: '202410202', password: 'password123',
+            fullName: 'Maan Al-Jarrah', fullNameAr: 'معن الجراح',
+            studentRef: '202410202', roleId: 1,
+            faculty: 'Faculty of Information Technology', facultyAr: 'كلية تكنولوجيا المعلومات',
+            major: 'Computer Science', majorAr: 'علوم الحاسوب',
+            degree: 'Bachelor (B.Sc.)', degreeAr: 'بكالوريوس',
+            academicLevel: 'Third Year', academicLevelAr: 'السنة الثالثة'
+          },
+          {
+            userId: 103, username: '202410302', password: 'password123',
+            fullName: 'Khaled Bani Rashid', fullNameAr: 'خالد بني رشيد',
+            studentRef: '202410302', roleId: 1,
+            faculty: 'Faculty of Information Technology', facultyAr: 'كلية تكنولوجيا المعلومات',
+            major: 'Computer Science', majorAr: 'علوم الحاسوب',
+            degree: 'Bachelor (B.Sc.)', degreeAr: 'بكالوريوس',
+            academicLevel: 'Third Year', academicLevelAr: 'السنة الثالثة'
+          },
+          {
+            userId: 104, username: '202410458', password: 'password123',
+            fullName: 'Aseel Al-Maqableh', fullNameAr: 'أصيل المقابلة',
+            studentRef: '202410458', roleId: 1,
+            faculty: 'Faculty of Information Technology', facultyAr: 'كلية تكنولوجيا المعلومات',
+            major: 'Computer Science', majorAr: 'علوم الحاسوب',
+            degree: 'Bachelor (B.Sc.)', degreeAr: 'بكالوريوس',
+            academicLevel: 'Third Year', academicLevelAr: 'السنة الثالثة'
+          },
+          {
+            userId: 105, username: '202321212', password: 'password123',
+            fullName: 'Jawad Khaled Hamdan', fullNameAr: 'جواد خالد حمدان',
+            studentRef: '202321212', roleId: 1,
+            faculty: 'Faculty of Information Technology', facultyAr: 'كلية تكنولوجيا المعلومات',
+            major: 'Computer Science', majorAr: 'علوم الحاسوب',
+            degree: 'Bachelor (B.Sc.)', degreeAr: 'بكالوريوس',
+            academicLevel: 'Fourth Year', academicLevelAr: 'السنة الرابعة'
+          },
+          {
+            userId: 201, username: 'EMP-014', password: 'password123',
+            fullName: 'Layla Hassan', fullNameAr: 'ليلى حسن',
+            studentRef: 'EMP-014', roleId: 2
+          },
+          {
+            userId: 301, username: 'ADM-001', password: 'password123',
+            fullName: 'Omar Nasser', fullNameAr: 'عمر ناصر',
+            studentRef: 'ADM-001', roleId: 3
+          }
+        ],
+        documentTypes: [
+          {
+            documentTypeId: 1,
+            code: 'clearance',
+            documentName: 'Clearance Certificate',
+            documentNameAr: 'شهادة براءة الذمة',
+            description: 'Confirmation that relevant university clearance checks have been completed.',
+            descriptionAr: 'تأكيد إتمام إجراءات براءة الذمة من الدوائر الجامعية المعنية.',
+            isActive: true
+          },
+          {
+            documentTypeId: 2,
+            code: 'enrollment',
+            documentName: 'Student Enrollment Certificate',
+            documentNameAr: 'إثبات طالب / شهادة قيد',
+            description: 'Proof of current student status and active enrollment.',
+            descriptionAr: 'إثبات أن الطالب مسجّل ومقيد على مقاعد الدراسة في الفصل الحالي.',
+            isActive: true
+          },
+          {
+            documentTypeId: 3,
+            code: 'transcript',
+            documentName: 'Academic Transcript',
+            documentNameAr: 'كشف العلامات الأكاديمي',
+            description: 'Summary record of completed academic courses, credits, and grades.',
+            descriptionAr: 'سجل تفصيلي للمساقات الدراسية والساعات المعتمدة والعلامات والمعدل.',
+            isActive: true
+          }
+        ],
+        requests: [
+          { requestId: 1, requestNumber: 'REQ-2026-0001', studentId: 101, documentTypeId: 2, requestDate: '2026-12-18', note: 'Required for health insurance renewal.', currentStatus: 'Completed' },
+          { requestId: 2, requestNumber: 'REQ-2026-0002', studentId: 101, documentTypeId: 3, requestDate: '2026-12-22', note: 'Needed for scholarship application.', currentStatus: 'Under Review' },
+          { requestId: 3, requestNumber: 'REQ-2026-0003', studentId: 101, documentTypeId: 1, requestDate: '2026-12-25', note: 'Pre-graduation clearance check.', currentStatus: 'Pending' },
+          { requestId: 4, requestNumber: 'REQ-2026-0004', studentId: 102, documentTypeId: 2, requestDate: '2026-12-21', note: 'Bank account verification letter.', currentStatus: 'Approved' },
+          { requestId: 5, requestNumber: 'REQ-2026-0005', studentId: 103, documentTypeId: 3, requestDate: '2026-12-19', note: 'Incomplete semester reference.', currentStatus: 'Rejected' },
+          { requestId: 6, requestNumber: 'REQ-2026-0006', studentId: 104, documentTypeId: 2, requestDate: '2026-12-23', note: 'Student status proof.', currentStatus: 'Completed' },
+          { requestId: 7, requestNumber: 'REQ-2026-0007', studentId: 105, documentTypeId: 1, requestDate: '2026-12-24', note: 'Semester clearance request.', currentStatus: 'Pending' }
+        ],
+        statusHistory: [
+          { historyId: 1, requestId: 1, status: 'Pending', changedAt: '2026-12-18 09:15', changedByUserId: 101, comment: 'Request submitted by student.' },
+          { historyId: 2, requestId: 1, status: 'Under Review', changedAt: '2026-12-18 11:40', changedByUserId: 201, comment: 'Employee started reviewing enrollment record.' },
+          { historyId: 3, requestId: 1, status: 'Approved', changedAt: '2026-12-19 10:05', changedByUserId: 201, comment: 'Active enrollment verified.' },
+          { historyId: 4, requestId: 1, status: 'Completed', changedAt: '2026-12-19 14:20', changedByUserId: 201, comment: 'Simulated processing finished.' },
+          { historyId: 5, requestId: 2, status: 'Pending', changedAt: '2026-12-22 10:02', changedByUserId: 101, comment: 'Request submitted by student.' },
+          { historyId: 6, requestId: 2, status: 'Under Review', changedAt: '2026-12-23 09:30', changedByUserId: 201, comment: 'Checking simulated grade records.' },
+          { historyId: 7, requestId: 3, status: 'Pending', changedAt: '2026-12-25 13:12', changedByUserId: 101, comment: 'Request submitted by student.' },
+          { historyId: 8, requestId: 4, status: 'Pending', changedAt: '2026-12-21 08:45', changedByUserId: 102, comment: 'Request submitted by student.' },
+          { historyId: 9, requestId: 4, status: 'Under Review', changedAt: '2026-12-21 12:15', changedByUserId: 201, comment: 'Review in progress.' },
+          { historyId: 10, requestId: 4, status: 'Approved', changedAt: '2026-12-22 09:10', changedByUserId: 201, comment: 'Approved; awaiting simulated completion.' },
+          { historyId: 11, requestId: 5, status: 'Pending', changedAt: '2026-12-19 11:00', changedByUserId: 102, comment: 'Request submitted by student.' },
+          { historyId: 12, requestId: 5, status: 'Under Review', changedAt: '2026-12-19 15:22', changedByUserId: 201, comment: 'Review started.' },
+          { historyId: 13, requestId: 5, status: 'Rejected', changedAt: '2026-12-20 09:50', changedByUserId: 201, comment: 'Missing term confirmation details in simulation.' },
+          { historyId: 14, requestId: 6, status: 'Pending', changedAt: '2026-12-23 09:10', changedByUserId: 104, comment: 'Request submitted by student.' },
+          { historyId: 15, requestId: 6, status: 'Completed', changedAt: '2026-12-23 14:45', changedByUserId: 201, comment: 'Simulated processing finished.' },
+          { historyId: 16, requestId: 7, status: 'Pending', changedAt: '2026-12-24 10:20', changedByUserId: 105, comment: 'Request submitted by student.' }
+        ],
+        nextIds: { userId: 400, documentTypeId: 4, requestId: 8, historyId: 17 }
+      };
+    }
+
+    const state = {
+      lang: 'ar', // Default to Arabic since the user asked in Arabic; one-click toggle to English!
+      db: createInitialData(),
+      currentUserId: null,
+      activeTab: 'dashboard',
+      mobileMenuOpen: false,
+      studentStatusFilter: 'All',
+      lastSubmittedReqNum: null,
+      empStatusFilter: 'All',
+      empSearch: '',
+      selectedRequestId: 3,
+      empReviewNote: '',
+      previewContext: null // { docTypeId, requestId }
+    };
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+    }
+    function isAr() { return state.lang === 'ar'; }
+    function getRoleName(roleId) {
+      const r = state.db.roles.find(x => x.roleId === roleId);
+      return r ? r.roleName : 'Unknown';
+    }
+    function getRoleLabel(roleName) {
+      return t(ROLE_TO_KEY[roleName] || roleName);
+    }
+    function getStatusLabel(status) {
+      return t(STATUS_TO_KEY[status] || status);
+    }
+    function getUserDisplayName(u) {
+      if (!u) return '';
+      return isAr() ? (u.fullNameAr || u.fullName) : u.fullName;
+    }
+    function getDocDisplayName(d) {
+      if (!d) return isAr() ? 'غير معروف' : 'Unknown';
+      return isAr() ? (d.documentNameAr || d.documentName) : d.documentName;
+    }
+    function getDocDisplayDesc(d) {
+      if (!d) return '';
+      return isAr() ? (d.descriptionAr || d.description) : d.description;
+    }
+    function getUserById(userId) { return state.db.users.find(u => u.userId === userId) || null; }
+    function getCurrentUser() { return state.currentUserId ? getUserById(state.currentUserId) : null; }
+    function getDocTypeById(docTypeId) { return state.db.documentTypes.find(d => d.documentTypeId === docTypeId) || null; }
+    function getRequestHistory(requestId) {
+      return state.db.statusHistory.filter(h => h.requestId === requestId).sort((a, b) => a.historyId - b.historyId);
+    }
+    function nowStamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function todayDate() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function applyDir() {
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = isAr() ? 'rtl' : 'ltr';
+      document.title = isAr()
+        ? 'جامعة جدارا — نظام إدارة طلبات الوثائق الطلابية'
+        : 'Jadara University — Student Document Request Management System';
+    }
+
+    function toggleLanguage() {
+      state.lang = isAr() ? 'en' : 'ar';
+      render();
+      // Site language is independent from the document preview language
+    }
+
+    function statusMeta(status) {
+      const map = {
+        'Pending': { cls: 'bg-amber-100 text-amber-800 border border-amber-200', dot: 'bg-amber-500' },
+        'Under Review': { cls: 'bg-sky-100 text-sky-800 border border-sky-200', dot: 'bg-sky-500' },
+        'Approved': { cls: 'bg-teal-100 text-teal-800 border border-teal-200', dot: 'bg-teal-500' },
+        'Completed': { cls: 'bg-emerald-100 text-emerald-800 border border-emerald-200', dot: 'bg-emerald-500' },
+        'Rejected': { cls: 'bg-rose-100 text-rose-800 border border-rose-200', dot: 'bg-rose-500' }
+      };
+      return map[status] || { cls: 'bg-slate-100 text-slate-700', dot: 'bg-slate-400' };
+    }
+
+    function renderStatusBadge(status) {
+      const m = statusMeta(status);
+      return `<span class="status-badge ${m.cls}"><span class="w-1.5 h-1.5 rounded-full ${m.dot}"></span>${escapeHtml(getStatusLabel(status))}</span>`;
+    }
+
+    function jadaraLogoSvg(cls = 'w-12 h-12') {
+      return `<svg viewBox="0 0 64 64" class="${cls}" aria-hidden="true">
+        <polygon points="32,6 60,28 48,28 32,16 16,28 4,28" fill="#0B3C6D"/>
+        <rect x="23" y="16" width="5" height="14" rx="1" fill="#0B3C6D"/>
+        <rect x="36" y="18" width="5" height="12" rx="1" fill="#0B3C6D"/>
+        <path d="M8,32 C22,26 42,26 56,32 L32,58 Z" fill="#15803D"/>
+        <path d="M22,36 C32,31 44,31 50,36 C42,46 34,52 28,54 C18,48 16,41 22,36 Z" fill="#0E7490"/>
+        <circle cx="38" cy="49" r="4" fill="#FDE68A" stroke="#0B3C6D" stroke-width="1"/>
+      </svg>`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-800',
+        info: 'bg-jadara-navy text-white border-jadara-navyDark',
+        error: 'bg-rose-700 text-white border-rose-800',
+        warning: 'bg-amber-600 text-white border-amber-700'
+      };
+      const iconName = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : type === 'warning' ? 'alert-triangle' : 'info';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 mt-0.5 shrink-0"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function openModal(html, maxWidthClass = 'max-w-lg') {
+      const root = document.getElementById('modal-root');
+      const box = document.getElementById('modal-box');
+      box.className = `bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${maxWidthClass} overflow-hidden fade-in`;
+      box.innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      if (window.lucide) lucide.createIcons({ nodes: [box] });
+    }
+    function closeModal() {
+      state.previewContext = null;
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+
+    document.getElementById('modal-root').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-root') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Global Controls
+    document.getElementById('btn-lang-header').addEventListener('click', toggleLanguage);
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      const u = getCurrentUser();
+      state.currentUserId = null;
+      state.activeTab = 'dashboard';
+      state.mobileMenuOpen = false;
+      state.lastSubmittedReqNum = null;
+      render();
+      if (u) showToast(`${t('toastSignedOut')} ${getUserDisplayName(u)}.`, 'info');
+    });
+    document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+      state.mobileMenuOpen = !state.mobileMenuOpen;
+      renderHeader();
+    });
+    document.getElementById('btn-footer-templates').addEventListener('click', () => {
+      openTemplatesGalleryModal();
+    });
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state.db = createInitialData();
+      state.currentUserId = null;
+      state.activeTab = 'dashboard';
+      state.studentStatusFilter = 'All';
+      state.empStatusFilter = 'All';
+      state.empSearch = '';
+      state.selectedRequestId = 3;
+      state.lastSubmittedReqNum = null;
+      render();
+      showToast(t('toastReset'), 'info');
+    });
+
+    // =========================================================================
+    // Header & Role Navigation
+    // =========================================================================
+    function getNavItems(roleName) {
+      if (roleName === 'Student') {
+        return [
+          { id: 'dashboard', label: t('navDashboard'), icon: 'layout-dashboard' },
+          { id: 'new-request', label: t('navNewRequest'), icon: 'file-plus-2' },
+          { id: 'my-requests', label: t('navMyRequests'), icon: 'list-checks' },
+          { id: 'templates', label: t('navTemplates'), icon: 'printer' }
+        ];
+      }
+      if (roleName === 'Employee') {
+        return [
+          { id: 'dashboard', label: t('navDashboard'), icon: 'layout-dashboard' },
+          { id: 'submitted-requests', label: t('navSubmitted'), icon: 'inbox' },
+          { id: 'templates', label: t('navTemplates'), icon: 'printer' }
+        ];
+      }
+      if (roleName === 'Administrator') {
+        return [
+          { id: 'dashboard', label: t('navDashboard'), icon: 'layout-dashboard' },
+          { id: 'manage-users', label: t('navManageUsers'), icon: 'users' },
+          { id: 'manage-docs', label: t('navManageDocs'), icon: 'folder-cog' },
+          { id: 'templates', label: t('navTemplates'), icon: 'printer' }
+        ];
+      }
+      return [];
+    }
+
+    function renderHeader() {
+      // Always update footer labels
+      document.getElementById('footer-text').textContent = t('footerText');
+      document.getElementById('footer-templates-label').textContent = t('sampleTemplates');
+      document.getElementById('footer-reset-label').textContent = t('resetDemo');
+
+      const header = document.getElementById('app-header');
+      const user = getCurrentUser();
+      if (!user) {
+        header.classList.add('hidden');
+        return;
+      }
+      header.classList.remove('hidden');
+
+      document.querySelector('[data-i18n="univName"]').textContent = t('univName');
+      document.querySelector('[data-i18n="sysTitle"]').textContent = t('sysTitle');
+      document.getElementById('lang-label-header').textContent = t('langToggle');
+      document.getElementById('logout-label').textContent = t('logout');
+
+      const roleName = getRoleName(user.roleId);
+      const navItems = getNavItems(roleName);
+
+      document.getElementById('desktop-nav').innerHTML = navItems.map(item => `
+        <button type="button" data-nav="${item.id}" class="inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-lg transition whitespace-nowrap ${state.activeTab === item.id ? 'bg-white text-jadara-navy shadow-sm' : 'text-sky-100 hover:bg-white/10 hover:text-white'}">
+          <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      const mobileNav = document.getElementById('mobile-nav');
+      mobileNav.classList.toggle('hidden', !state.mobileMenuOpen);
+      mobileNav.innerHTML = navItems.map(item => `
+        <button type="button" data-nav="${item.id}" class="w-full flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg transition ${state.activeTab === item.id ? 'bg-white text-jadara-navy' : 'text-sky-100 hover:bg-white/10'}">
+          <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      const badge = document.getElementById('header-role-badge');
+      const roleIcon = roleName === 'Student' ? 'graduation-cap' : roleName === 'Employee' ? 'briefcase' : 'shield-check';
+      badge.innerHTML = `<i data-lucide="${roleIcon}" class="w-3.5 h-3.5"></i><span>${escapeHtml(getRoleLabel(roleName))}</span>`;
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.nav;
+          state.mobileMenuOpen = false;
+          render();
+        });
+      });
+    }
+
+    // =========================================================================
+    // Printable Document Templates Generator (Clearance, Enrollment, Transcript)
+    // =========================================================================
+    function buildDocumentPaperHtml(docType, student, reqObj, docLang = state.lang) {
+      const ar = docLang === 'ar';
+      const dt = (key) => (I18N[docLang] && I18N[docLang][key]) || I18N.en[key] || key;
+      const studentName = student ? (ar ? (student.fullNameAr || student.fullName) : student.fullName) : (ar ? 'يوسف الشبول' : 'Yousef Al Shboul');
+      const studentRef = student ? student.studentRef : '202410313';
+      const faculty = student ? (ar ? (student.facultyAr || 'كلية تكنولوجيا المعلومات') : (student.faculty || 'Faculty of Information Technology')) : (ar ? 'كلية تكنولوجيا المعلومات' : 'Faculty of Information Technology');
+      const major = student ? (ar ? (student.majorAr || 'علوم الحاسوب') : (student.major || 'Computer Science')) : (ar ? 'علوم الحاسوب' : 'Computer Science');
+      const degree = student ? (ar ? (student.degreeAr || 'بكالوريوس') : (student.degree || 'Bachelor (B.Sc.)')) : (ar ? 'بكالوريوس' : 'Bachelor (B.Sc.)');
+      const level = student ? (ar ? (student.academicLevelAr || 'السنة الثالثة') : (student.academicLevel || 'Third Year')) : (ar ? 'السنة الثالثة' : 'Third Year');
+      const reqNo = reqObj ? reqObj.requestNumber : 'REQ-2026-SAMPLE';
+      const issueDt = reqObj ? reqObj.requestDate : todayDate();
+      const note = reqObj && reqObj.note ? reqObj.note : (ar ? 'لمن يهمه الأمر' : 'To Whom It May Concern');
+      const code = docType.code || (
+        docType.documentName.toLowerCase().includes('clearance') ? 'clearance' :
+        docType.documentName.toLowerCase().includes('transcript') ? 'transcript' : 'enrollment'
+      );
+
+      // Common official university letterhead
+      const headerHtml = `
+        <div class="border-b-2 border-jadara-navy pb-4 mb-5 flex items-center justify-between gap-4 relative z-10">
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl border border-slate-200 bg-white p-1.5 flex items-center justify-center shrink-0">
+              ${jadaraLogoSvg('w-11 h-11')}
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-jadara-navy tracking-tight leading-tight">${ar ? 'جامعة جدارا' : 'JADARA UNIVERSITY'}</div>
+              <div class="text-xs font-semibold text-jadara-green mt-0.5">${ar ? 'عمادة القبول والتسجيل' : 'Deanship of Admission and Registration'}</div>
+              <div class="text-[11px] text-slate-500">${ar ? 'إربد — المملكة الأردنية الهاشمية' : 'Irbid — Hashemite Kingdom of Jordan'}</div>
+            </div>
+          </div>
+          <div class="text-${ar ? 'left' : 'right'} text-xs text-slate-600 space-y-1 shrink-0">
+            <div><span class="font-semibold text-slate-800">${dt('refNumber')}:</span> <span class="font-mono text-jadara-navy font-bold">${escapeHtml(reqNo)}</span></div>
+            <div><span class="font-semibold text-slate-800">${dt('issueDate')}:</span> <span class="font-mono">${escapeHtml(issueDt)}</span></div>
+          </div>
+        </div>
+      `;
+
+      // Common student identity strip
+      const studentBoxHtml = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs mb-5 relative z-10">
+          <div>
+            <div class="text-slate-400 font-semibold">${ar ? 'اسم الطالب' : 'Student Name'}</div>
+            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(studentName)}</div>
+          </div>
+          <div>
+            <div class="text-slate-400 font-semibold">${ar ? 'الرقم الجامعي' : 'Student ID'}</div>
+            <div class="font-mono font-bold text-jadara-navy mt-0.5">${escapeHtml(studentRef)}</div>
+          </div>
+          <div>
+            <div class="text-slate-400 font-semibold">${ar ? 'الكلية' : 'Faculty'}</div>
+            <div class="font-semibold text-slate-800 mt-0.5">${escapeHtml(faculty)}</div>
+          </div>
+          <div>
+            <div class="text-slate-400 font-semibold">${ar ? 'التخصص' : 'Major'}</div>
+            <div class="font-semibold text-slate-800 mt-0.5">${escapeHtml(major)}</div>
+          </div>
+        </div>
+      `;
+
+      // Document body per type
+      let bodyHtml = '';
+      if (code === 'clearance') {
+        const depts = ar ? [
+          ['المكتبة الجامعية', 'لا توجد كتب أو غرامات مستحقة', 'تمت البراءة'],
+          ['الدائرة المالية', 'لا توجد ذمم مالية مستحقة', 'تمت البراءة'],
+          ['عمادة شؤون الطلبة', 'لا توجد عهد أو مخالفات مسجّلة', 'تمت البراءة'],
+          ['الكلية / القسم الأكاديمي', 'تم تسليم العهد والمختبرات', 'تمت البراءة'],
+          ['عمادة القبول والتسجيل', 'التحقق من السجل الأكاديمي النهائي', 'تمت البراءة']
+        ] : [
+          ['University Library', 'No overdue books or library fines', 'Cleared'],
+          ['Financial Department', 'No outstanding tuition or fees', 'Cleared'],
+          ['Deanship of Student Affairs', 'No pending items or disciplinary holds', 'Cleared'],
+          ['Faculty / Academic Dept.', 'All lab equipment & clearances returned', 'Cleared'],
+          ['Admission & Registration', 'Final student record check completed', 'Cleared']
+        ];
+
+        bodyHtml = `
+          <div class="text-center mb-5 relative z-10">
+            <h2 class="text-xl font-extrabold text-jadara-navy inline-block border-b-2 border-jadara-green pb-1">
+              ${ar ? 'شهادة براءة الذمة' : 'CLEARANCE CERTIFICATE'}
+            </h2>
+            <p class="text-xs text-slate-500 mt-2">
+              ${ar ? 'تشهد الجهات المذكورة أدناه بأن الطالب الموضّحة بياناته أعلاه قد أتمّ إجراءات براءة الذمة بالكامل:' : 'The departments listed below confirm that the above-named student has completed all required clearance checks:'}
+            </p>
+          </div>
+          ${studentBoxHtml}
+          <div class="overflow-x-auto relative z-10 mb-5">
+            <table class="w-full text-xs border-collapse border border-slate-300">
+              <thead class="bg-jadara-navy text-white">
+                <tr>
+                  <th class="border border-slate-300 px-3 py-2 text-center w-10">#</th>
+                  <th class="border border-slate-300 px-3 py-2 text-${ar ? 'right' : 'left'}">${ar ? 'الدائرة / الجهة' : 'University Department'}</th>
+                  <th class="border border-slate-300 px-3 py-2 text-${ar ? 'right' : 'left'}">${ar ? 'بيان التحقق' : 'Verification Note'}</th>
+                  <th class="border border-slate-300 px-3 py-2 text-center">${ar ? 'الحالة' : 'Status'}</th>
+                  <th class="border border-slate-300 px-3 py-2 text-center">${ar ? 'توقيع تجريبي' : 'Mock Signature'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${depts.map((row, idx) => `
+                  <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}">
+                    <td class="border border-slate-300 px-3 py-2.5 text-center font-mono">${idx + 1}</td>
+                    <td class="border border-slate-300 px-3 py-2.5 font-semibold text-slate-800">${row[0]}</td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-slate-600">${row[1]}</td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-center">
+                      <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">${row[2]}</span>
+                    </td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-center font-mono text-slate-400 italic">${ar ? 'معتمد إلكترونياً' : 'E-Cleared'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (code === 'enrollment') {
+        bodyHtml = `
+          <div class="text-center mb-6 relative z-10">
+            <h2 class="text-xl font-extrabold text-jadara-navy inline-block border-b-2 border-jadara-green pb-1">
+              ${ar ? 'إثبات طالب / شهادة قيد' : 'STUDENT ENROLLMENT CERTIFICATE'}
+            </h2>
+            <p class="text-xs font-semibold text-slate-600 mt-3">${ar ? 'إلى من يهمه الأمر،،،' : 'To Whom It May Concern,'}</p>
+          </div>
+          ${studentBoxHtml}
+          <div class="relative z-10 space-y-4 text-sm leading-8 text-slate-800 bg-white/80 p-4 rounded-xl border border-slate-200 mb-6">
+            ${ar ? `
+              <p>
+                تشهد <strong>عمادة القبول والتسجيل في جامعة جدارا</strong> بأن الطالب/ـة
+                <strong class="text-jadara-navy">${escapeHtml(studentName)}</strong>،
+                والذي يحمل الرقم الجامعي <strong class="font-mono text-jadara-navy">${escapeHtml(studentRef)}</strong>،
+                هو/هي طالب/ـة <strong>منتظم/ـة ومقيد/ـة</strong> حالياً على مقاعد الدراسة لدرجة
+                <strong>${escapeHtml(degree)}</strong> في تخصص <strong>${escapeHtml(major)}</strong>
+                (${escapeHtml(faculty)})، وذلك في مستوى <strong>${escapeHtml(level)}</strong>
+                للفصل الدراسي الأول من العام الجامعي <strong>2026/2027</strong>.
+              </p>
+              <p>
+                وقد أُعطيت هذه الشهادة التجريبية بناءً على طلبه/ـا لأغراض:
+                <strong>${escapeHtml(note)}</strong>.
+              </p>
+            ` : `
+              <p>
+                The <strong>Deanship of Admission and Registration at Jadara University</strong> hereby certifies that
+                <strong class="text-jadara-navy">${escapeHtml(studentName)}</strong>
+                (Student ID: <strong class="font-mono text-jadara-navy">${escapeHtml(studentRef)}</strong>)
+                is currently an <strong>actively enrolled</strong> student pursuing a
+                <strong>${escapeHtml(degree)}</strong> degree in <strong>${escapeHtml(major)}</strong>
+                (${escapeHtml(faculty)}), currently at the <strong>${escapeHtml(level)}</strong> level
+                for the First Semester of the <strong>2026/2027</strong> academic year.
+              </p>
+              <p>
+                This simulated certificate is issued upon the student's request for the stated purpose:
+                <strong>${escapeHtml(note)}</strong>.
+              </p>
+            `}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs relative z-10 mb-5">
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div class="text-slate-400">${ar ? 'حالة القيد' : 'Enrollment Status'}</div>
+              <div class="font-bold text-emerald-700 mt-0.5">${ar ? 'منتظم / فعّال' : 'Active / Regular'}</div>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div class="text-slate-400">${ar ? 'الفصل الدراسي' : 'Academic Semester'}</div>
+              <div class="font-bold text-slate-800 mt-0.5">${ar ? 'الأول 2026/2027' : 'First 2026/2027'}</div>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 col-span-2 sm:col-span-1">
+              <div class="text-slate-400">${ar ? 'نظام الدراسة' : 'Study Mode'}</div>
+              <div class="font-bold text-slate-800 mt-0.5">${ar ? 'وجاهي / دوام كامل' : 'Full-Time On Campus'}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        // Academic Transcript
+        const sem1 = [
+          ['CS101', ar ? 'مقدمة في البرمجة' : 'Introduction to Programming', 3, 88, 'A-'],
+          ['MATH101', ar ? 'التفاضل والتكامل (1)' : 'Calculus I', 3, 82, 'B+'],
+          ['CS102', ar ? 'هياكل البيانات' : 'Data Structures', 3, 91, 'A'],
+          ['IT105', ar ? 'تصميم المنطق الرقمي' : 'Digital Logic Design', 3, 85, 'B+']
+        ];
+        const sem2 = [
+          ['CS210', ar ? 'نظم قواعد البيانات' : 'Database Systems', 3, 93, 'A'],
+          ['CS220', ar ? 'تحليل وتصميم النظم' : 'Systems Analysis & Design', 3, 90, 'A'],
+          ['CS230', ar ? 'الشبكات والاتصالات' : 'Computer Networks', 3, 84, 'B+'],
+          ['CS240', ar ? 'برمجة تطبيقات الويب' : 'Web Programming', 3, 89, 'A-']
+        ];
+        const renderSemTable = (title, rows, gpa) => `
+          <div class="mb-4 relative z-10">
+            <div class="flex items-center justify-between bg-jadara-navy/95 text-white px-3 py-1.5 rounded-t-lg text-xs font-bold">
+              <span>${title}</span>
+              <span>${ar ? 'المعدل الفصلي:' : 'Semester GPA:'} ${gpa}</span>
+            </div>
+            <table class="w-full text-xs border-collapse border border-slate-300">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-${ar ? 'right' : 'left'} w-24">${ar ? 'رمز المساق' : 'Code'}</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-${ar ? 'right' : 'left'}">${ar ? 'اسم المساق' : 'Course Title'}</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-center w-16">${ar ? 'الساعات' : 'Credits'}</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-center w-16">${ar ? 'العلامة' : 'Mark'}</th>
+                  <th class="border border-slate-300 px-2.5 py-1.5 text-center w-16">${ar ? 'التقدير' : 'Grade'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((r, i) => `
+                  <tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}">
+                    <td class="border border-slate-300 px-2.5 py-1.5 font-mono font-semibold text-jadara-navy">${r[0]}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-slate-800">${r[1]}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-center">${r[2]}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-center font-semibold">${r[3]}</td>
+                    <td class="border border-slate-300 px-2.5 py-1.5 text-center font-bold text-jadara-green">${r[4]}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        bodyHtml = `
+          <div class="text-center mb-4 relative z-10">
+            <h2 class="text-xl font-extrabold text-jadara-navy inline-block border-b-2 border-jadara-green pb-1">
+              ${ar ? 'كشف العلامات الأكاديمي (نموذج تجريبي)' : 'ACADEMIC TRANSCRIPT (SAMPLE)'}
+            </h2>
+          </div>
+          ${studentBoxHtml}
+          ${renderSemTable(ar ? 'الفصل الأول — 2025/2026' : 'First Semester — 2025/2026', sem1, '86.5%')}
+          ${renderSemTable(ar ? 'الفصل الثاني — 2025/2026' : 'Second Semester — 2025/2026', sem2, '89.0%')}
+          <div class="grid grid-cols-3 gap-3 text-center text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 relative z-10 mb-5">
+            <div>
+              <div class="text-slate-500">${ar ? 'الساعات المنجزة' : 'Credits Completed'}</div>
+              <div class="text-base font-extrabold text-slate-900 mt-0.5">24</div>
+            </div>
+            <div>
+              <div class="text-slate-500">${ar ? 'المعدل التراكمي' : 'Cumulative GPA'}</div>
+              <div class="text-base font-extrabold text-jadara-navy mt-0.5">87.75%</div>
+            </div>
+            <div>
+              <div class="text-slate-500">${ar ? 'التقدير العام' : 'Standing'}</div>
+              <div class="text-base font-extrabold text-jadara-green mt-0.5">${ar ? 'ممتاز' : 'Excellent'}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Common Footer with Signature, Simulated Seal & QR Mockup
+      const footerHtml = `
+        <div class="border-t border-slate-300 pt-4 mt-4 flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
+          <div class="text-xs text-slate-600 space-y-1 text-center sm:text-${ar ? 'right' : 'left'}">
+            <div class="font-bold text-slate-800">${ar ? 'عميد القبول والتسجيل' : 'Dean of Admission & Registration'}</div>
+            <div class="text-slate-400 italic">${ar ? 'توقيع إلكتروني تجريبي — نموذج محاكاة' : 'Mock Electronic Signature — Simulation'}</div>
+            <div class="text-[11px] font-mono text-slate-500">${ar ? 'تاريخ الإصدار:' : 'Issued:'} ${escapeHtml(issueDt)}</div>
+          </div>
+
+          <!-- Simulated Stamp -->
+          <div class="w-24 h-24 rounded-full border-2 border-dashed border-jadara-navy/60 flex flex-col items-center justify-center text-center p-2 bg-sky-50/40 shrink-0">
+            <div class="text-[9px] font-extrabold text-jadara-navy leading-tight">${ar ? 'نموذج تجريبي' : 'SIMULATED'}</div>
+            <div class="text-[8px] font-bold text-jadara-green my-0.5">${ar ? 'جامعة جدارا' : 'JADARA UNIV.'}</div>
+            <div class="text-[8px] text-slate-500">${ar ? 'غير رسمي' : 'NOT OFFICIAL'}</div>
+          </div>
+
+          <!-- Simple Decorative Verification Pattern -->
+          <div class="flex flex-col items-center gap-1 shrink-0">
+            <div class="w-16 h-16 p-1.5 border border-slate-300 rounded-lg bg-white grid grid-cols-5 gap-0.5" aria-hidden="true">
+              ${[1,1,1,0,1, 1,0,1,1,0, 1,1,0,1,1, 0,1,1,0,1, 1,0,1,1,1].map(b => `<span class="block rounded-[1px] ${b ? 'bg-slate-800' : 'bg-white'}"></span>`).join('')}
+            </div>
+            <span class="text-[9px] font-mono text-slate-400">${escapeHtml(reqNo)}</span>
+          </div>
+        </div>
+        <div class="mt-4 pt-2 border-t border-slate-200 text-center text-[10px] text-rose-700 font-semibold relative z-10">
+          ${dt('simulatedNote')}
+        </div>
+      `;
+
+      return `
+        <div dir="${ar ? 'rtl' : 'ltr'}" class="doc-paper doc-watermark bg-white border border-slate-300 rounded-xl shadow-sm p-6 sm:p-8 mx-auto max-w-3xl text-slate-800 ${ar ? 'font-ar' : 'font-sans'}" data-watermark="${escapeHtml(dt('watermarkText'))}">
+          ${headerHtml}
+          ${bodyHtml}
+          ${footerHtml}
+        </div>
+      `;
+    }
+
+    function openDocumentPreviewModal(docTypeId, requestId = null, docLang = state.lang) {
+      const docType = getDocTypeById(docTypeId);
+      if (!docType) return;
+      const reqObj = requestId ? state.db.requests.find(r => r.requestId === requestId) : null;
+      const student = reqObj
+        ? getUserById(reqObj.studentId)
+        : (getCurrentUser() && getRoleName(getCurrentUser().roleId) === 'Student' ? getCurrentUser() : state.db.users.find(u => u.roleId === 1));
+
+      state.previewContext = { docTypeId, requestId, docLang };
+      const paperHtml = buildDocumentPaperHtml(docType, student, reqObj, docLang);
+      const nextDocLang = docLang === 'ar' ? 'en' : 'ar';
+      const docToggleLabel = docLang === 'ar' ? (isAr() ? 'نسخة إنجليزية (EN)' : 'English Version') : (isAr() ? 'نسخة عربية (AR)' : 'Arabic Version');
+
+      openModal(`
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="file-text" class="w-4 h-4 text-jadara-navy shrink-0"></i>
+            <h3 class="font-bold text-slate-900 truncate text-sm sm:text-base">${escapeHtml(getDocDisplayName(docType))}</h3>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="doc-modal-lang" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+              <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+              <span>${docToggleLabel}</span>
+            </button>
+            <button type="button" id="doc-modal-print" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-lg bg-jadara-navy hover:bg-jadara-navyDark text-white transition shadow-sm">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>${t('printNowBtn')}</span>
+            </button>
+            <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+        </div>
+        <div class="p-4 sm:p-6 bg-slate-100 max-h-[78vh] overflow-y-auto">
+          ${paperHtml}
+        </div>
+      `, 'max-w-4xl');
+
+      document.getElementById('modal-close-x').addEventListener('click', closeModal);
+      document.getElementById('doc-modal-lang').addEventListener('click', () => {
+        // Toggle ONLY the document preview/print language without changing the website language
+        openDocumentPreviewModal(docTypeId, requestId, nextDocLang);
+      });
+      document.getElementById('doc-modal-print').addEventListener('click', () => {
+        const portal = document.getElementById('print-portal');
+        portal.dir = docLang === 'ar' ? 'rtl' : 'ltr';
+        portal.innerHTML = buildDocumentPaperHtml(docType, student, reqObj, docLang);
+        window.print();
+      });
+    }
+
+    function openTemplatesGalleryModal() {
+      const docs = state.db.documentTypes;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div class="flex items-center gap-2">
+            <i data-lucide="printer" class="w-4 h-4 text-jadara-navy"></i>
+            <h3 class="font-bold text-slate-900">${t('templatesPageTitle')}</h3>
+          </div>
+          <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-5 space-y-3">
+          <p class="text-xs text-slate-500">${t('templatesPageSub')}</p>
+          <div class="grid grid-cols-1 gap-3">
+            ${docs.map(d => `
+              <div class="p-4 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3 hover:border-jadara-navy/50 transition">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-slate-900">${escapeHtml(getDocDisplayName(d))}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(getDocDisplayDesc(d))}</div>
+                </div>
+                <button type="button" data-open-template="${d.documentTypeId}" class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-jadara-navy hover:bg-jadara-navyDark text-white transition">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  <span>${t('btnOpenPrint')}</span>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `, 'max-w-2xl');
+
+      document.getElementById('modal-close-x').addEventListener('click', closeModal);
+      document.querySelectorAll('[data-open-template]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openDocumentPreviewModal(Number(btn.dataset.openTemplate), null);
+        });
+      });
+    }
+
+    function renderTemplatesPage() {
+      const main = document.getElementById('app-main');
+      const docs = state.db.documentTypes;
+      main.innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-jadara-teal uppercase tracking-wider mb-1">${t('deanship')}</div>
+              <h1 class="text-2xl font-bold text-slate-900">${t('templatesPageTitle')}</h1>
+              <p class="text-sm text-slate-500 mt-1">${t('templatesPageSub')}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            ${docs.map(d => `
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-sky-50 border border-sky-100 text-jadara-navy flex items-center justify-center mb-4">
+                    <i data-lucide="file-badge" class="w-5 h-5"></i>
+                  </div>
+                  <h2 class="text-base font-bold text-slate-900">${escapeHtml(getDocDisplayName(d))}</h2>
+                  <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(getDocDisplayDesc(d))}</p>
+                </div>
+                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${d.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${d.isActive ? t('active') : t('inactive')}</span>
+                  <button type="button" data-preview-tpl="${d.documentTypeId}" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-jadara-navy hover:bg-jadara-navyDark text-white transition">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>${t('btnOpenPrint')}</span>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-preview-tpl]').forEach(btn => {
+        btn.addEventListener('click', () => openDocumentPreviewModal(Number(btn.dataset.previewTpl), null));
+      });
+    }
+
+    // =========================================================================
+    // View 5.3.1: Login Page
+    // =========================================================================
+    function renderLoginView() {
+      const main = document.getElementById('app-main');
+      main.innerHTML = `
+        <div class="min-h-[calc(100vh-49px)] bg-gradient-to-br from-slate-100 via-sky-50/60 to-emerald-50/40 flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
+          <div class="max-w-4xl w-full mx-auto mb-3 flex items-center justify-end gap-2">
+            <button id="login-templates-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-jadara-teal hover:bg-sky-50 shadow-sm transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>${t('sampleTemplates')}</span>
+            </button>
+            <button id="login-lang-btn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl bg-jadara-navy hover:bg-jadara-navyDark text-white shadow-sm transition">
+              <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+              <span>${t('langToggle')}</span>
+            </button>
+          </div>
+          <div class="max-w-4xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch fade-in">
+            
+            <!-- Branding Panel -->
+            <div class="lg:col-span-5 bg-jadara-navy text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-xl relative overflow-hidden">
+              <div class="absolute -top-12 -end-12 w-40 h-40 rounded-full bg-white/5 pointer-events-none"></div>
+              <div class="absolute -bottom-16 -start-10 w-44 h-44 rounded-full bg-emerald-500/15 pointer-events-none"></div>
+              <div class="relative">
+                <div class="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3 py-1 rounded-full text-xs font-medium text-sky-100 mb-6">
+                  <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-emerald-300"></i>
+                  <span>${t('badgeProto')}</span>
+                </div>
+                <div class="flex items-center gap-3 mb-5">
+                  <div class="w-12 h-12 rounded-xl bg-white p-1.5 shadow flex items-center justify-center shrink-0">
+                    ${jadaraLogoSvg('w-9 h-9')}
+                  </div>
+                  <div>
+                    <h1 class="text-lg font-extrabold tracking-tight leading-tight">${t('univName')}</h1>
+                    <p class="text-xs text-sky-200">${t('univSub')}</p>
+                  </div>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold leading-snug mb-3">${t('sysTitle')}</h2>
+                <p class="text-sm text-sky-100/90 leading-relaxed">${t('loginIntro')}</p>
+                <ul class="mt-4 space-y-2 text-sm text-sky-100">
+                  ${state.db.documentTypes.slice(0, 3).map(d => `
+                    <li class="flex items-center gap-2"><i data-lucide="file-check-2" class="w-4 h-4 text-emerald-300 shrink-0"></i><span>${escapeHtml(getDocDisplayName(d))}</span></li>
+                  `).join('')}
+                </ul>
+              </div>
+              <div class="relative mt-8 pt-4 border-t border-white/15 text-[11px] text-sky-200/90">
+                ${t('lifecycleHint')}
+              </div>
+            </div>
+
+            <!-- Login Card -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-200 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <h2 class="text-2xl font-bold text-slate-900">${t('signInTitle')}</h2>
+                  <span class="text-[11px] font-semibold text-jadara-teal bg-cyan-50 border border-cyan-200 px-2.5 py-0.5 rounded-full">${t('roleBasedAccess')}</span>
+                </div>
+                <p class="text-sm text-slate-500 mb-6">${t('signInSub')}</p>
+
+                <div id="login-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2">
+                  <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+                  <span id="login-error-text"></span>
+                </div>
+
+                <form id="login-form" class="space-y-4" novalidate>
+                  <div>
+                    <label for="login-username" class="block text-sm font-semibold text-slate-700 mb-1.5">${t('username')}</label>
+                    <div class="relative">
+                      <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2"></i>
+                      <input id="login-username" type="text" autocomplete="username" placeholder="${t('usernamePh')}"
+                        class="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy text-sm transition" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">${t('password')}</label>
+                    <div class="relative">
+                      <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2"></i>
+                      <input id="login-password" type="password" autocomplete="current-password" placeholder="${t('passwordPh')}"
+                        class="w-full ps-10 pe-10 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy text-sm transition" />
+                      <button id="toggle-pw" type="button" class="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="Toggle password visibility">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <button type="submit" class="w-full bg-jadara-navy hover:bg-jadara-navyDark text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>${t('loginBtn')}</span>
+                  </button>
+                </form>
+              </div>
+
+              <!-- Quick Demo Accounts -->
+              <div class="mt-7 pt-5 border-t border-slate-200">
+                <p class="text-xs font-semibold text-slate-500 mb-3">${t('quickDemo')}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button type="button" data-demo-login="202410313" class="text-start p-3 rounded-xl border border-slate-200 hover:border-jadara-navy hover:bg-sky-50/50 transition">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-jadara-navy">
+                      <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                      <span>${t('roleStudent')}</span>
+                    </div>
+                    <div class="text-xs text-slate-700 font-medium mt-1">${isAr() ? 'يوسف الشبول' : 'Yousef Al Shboul'}</div>
+                    <div class="text-[11px] text-slate-400 font-mono">202410313</div>
+                  </button>
+                  <button type="button" data-demo-login="EMP-014" class="text-start p-3 rounded-xl border border-slate-200 hover:border-jadara-teal hover:bg-cyan-50/50 transition">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-jadara-teal">
+                      <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
+                      <span>${t('roleEmployee')}</span>
+                    </div>
+                    <div class="text-xs text-slate-700 font-medium mt-1">${isAr() ? 'ليلى حسن' : 'Layla Hassan'}</div>
+                    <div class="text-[11px] text-slate-400 font-mono">EMP-014</div>
+                  </button>
+                  <button type="button" data-demo-login="ADM-001" class="text-start p-3 rounded-xl border border-slate-200 hover:border-jadara-green hover:bg-emerald-50/50 transition">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-jadara-green">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                      <span>${t('roleAdmin')}</span>
+                    </div>
+                    <div class="text-xs text-slate-700 font-medium mt-1">${isAr() ? 'عمر ناصر' : 'Omar Nasser'}</div>
+                    <div class="text-[11px] text-slate-400 font-mono">ADM-001</div>
+                  </button>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                  <span class="font-semibold">${t('alsoStudent')}</span>
+                  <button type="button" data-demo-login="202410202" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 font-mono text-slate-700 transition">202410202</button>
+                  <button type="button" data-demo-login="202410302" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 font-mono text-slate-700 transition">202410302</button>
+                  <button type="button" data-demo-login="202410458" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 font-mono text-slate-700 transition">202410458</button>
+                  <button type="button" data-demo-login="202321212" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 font-mono text-slate-700 transition">202321212</button>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-400">${t('demoPwNote')} <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">password123</code></p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      document.getElementById('login-lang-btn').addEventListener('click', toggleLanguage);
+      document.getElementById('login-templates-btn').addEventListener('click', openTemplatesGalleryModal);
+
+      const pwInput = document.getElementById('login-password');
+      document.getElementById('toggle-pw').addEventListener('click', () => {
+        const isPw = pwInput.type === 'password';
+        pwInput.type = isPw ? 'text' : 'password';
+        const icon = document.querySelector('#toggle-pw i');
+        if (icon) icon.setAttribute('data-lucide', isPw ? 'eye-off' : 'eye');
+        if (window.lucide) lucide.createIcons({ nodes: [document.getElementById('toggle-pw')] });
+      });
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password').value;
+        const errBox = document.getElementById('login-error');
+        const errText = document.getElementById('login-error-text');
+
+        if (!username || !password) {
+          errText.textContent = t('loginMissingErr');
+          errBox.classList.remove('hidden');
+          return;
+        }
+        const matched = state.db.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+        if (!matched) {
+          errText.textContent = t('loginInvalidErr');
+          errBox.classList.remove('hidden');
+          pwInput.value = '';
+          return;
+        }
+        errBox.classList.add('hidden');
+        state.currentUserId = matched.userId;
+        state.activeTab = 'dashboard';
+        state.mobileMenuOpen = false;
+        render();
+        showToast(`${t('toastSignedIn')} ${getUserDisplayName(matched)} (${getRoleLabel(getRoleName(matched.roleId))}).`, 'success');
+      });
+
+      document.querySelectorAll('[data-demo-login]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const u = state.db.users.find(x => x.username === btn.dataset.demoLogin);
+          if (!u) return;
+          state.currentUserId = u.userId;
+          state.activeTab = 'dashboard';
+          state.mobileMenuOpen = false;
+          render();
+          showToast(`${t('toastSignedIn')} ${getUserDisplayName(u)} (${getRoleLabel(getRoleName(u.roleId))}).`, 'success');
+        });
+      });
+    }
+
+    // =========================================================================
+    // View 5.3.2: Student Dashboard
+    // =========================================================================
+    function renderStudentView(user) {
+      const main = document.getElementById('app-main');
+      const myRequests = state.db.requests.filter(r => r.studentId === user.userId).sort((a, b) => b.requestId - a.requestId);
+      const activeDocs = state.db.documentTypes.filter(d => d.isActive);
+
+      const totalCount = myRequests.length;
+      const inProgressCount = myRequests.filter(r => ['Pending', 'Under Review', 'Approved'].includes(r.currentStatus)).length;
+      const completedCount = myRequests.filter(r => r.currentStatus === 'Completed').length;
+      const rejectedCount = myRequests.filter(r => r.currentStatus === 'Rejected').length;
+
+      const filtered = state.studentStatusFilter === 'All'
+        ? myRequests
+        : myRequests.filter(r => r.currentStatus === state.studentStatusFilter);
+
+      const showNewForm = state.activeTab === 'dashboard' || state.activeTab === 'new-request';
+      const showTable = state.activeTab === 'dashboard' || state.activeTab === 'my-requests';
+      const statuses = ['All', 'Pending', 'Under Review', 'Approved', 'Completed', 'Rejected'];
+
+      main.innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-semibold text-jadara-teal uppercase tracking-wider mb-1">${t('studentWorkspace')}</div>
+              <h1 class="text-2xl font-bold text-slate-900">${t('welcome')} ${escapeHtml(getUserDisplayName(user))}</h1>
+              <p class="text-sm text-slate-500 mt-0.5">${t('studentIdLabel')} <span class="font-mono font-semibold text-slate-700">${escapeHtml(user.studentRef)}</span> &bull; ${t('studentSub')}</p>
+            </div>
+            ${state.activeTab !== 'new-request' ? `
+              <button type="button" id="student-jump-new" class="inline-flex items-center justify-center gap-2 bg-jadara-navy hover:bg-jadara-navyDark text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition shrink-0">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                <span>${t('newDocReqBtn')}</span>
+              </button>
+            ` : ''}
+          </div>
+
+          ${state.lastSubmittedReqNum ? `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center justify-between gap-3">
+              <div class="flex items-start gap-2.5 text-sm text-emerald-900">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+                <span>${t('submitSuccessPrefix')} <strong class="font-mono">${escapeHtml(state.lastSubmittedReqNum)}</strong> ${t('submitSuccessMid')} <strong>${t('stPending')}</strong>.</span>
+              </div>
+              <button id="dismiss-confirm" type="button" class="text-emerald-700 hover:text-emerald-900 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+          ` : ''}
+
+          ${state.activeTab === 'dashboard' ? `
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">${t('kpiTotalReq')}</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalCount}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-amber-700">${t('kpiActive')}</div>
+                <div class="text-2xl font-extrabold text-amber-600 mt-1">${inProgressCount}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-emerald-700">${t('kpiCompleted')}</div>
+                <div class="text-2xl font-extrabold text-emerald-600 mt-1">${completedCount}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-rose-700">${t('kpiRejected')}</div>
+                <div class="text-2xl font-extrabold text-rose-600 mt-1">${rejectedCount}</div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 ${state.activeTab === 'dashboard' ? 'lg:grid-cols-12' : ''} gap-6 items-start">
+            ${showNewForm ? `
+              <section class="${state.activeTab === 'dashboard' ? 'lg:col-span-4' : 'max-w-2xl'} bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2">
+                  <i data-lucide="file-plus-2" class="w-4 h-4 text-jadara-navy"></i>
+                  <h2 class="font-bold text-slate-900">${t('newDocReqBtn')}</h2>
+                </div>
+                <form id="student-request-form" class="p-5 space-y-4">
+                  <div>
+                    <label for="req-doc-type" class="block text-sm font-semibold text-slate-700 mb-1.5">${t('docTypeLabel')} <span class="text-rose-500">*</span></label>
+                    <select id="req-doc-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy text-sm">
+                      <option value="">${t('selectDocOpt')}</option>
+                      ${activeDocs.map(d => `<option value="${d.documentTypeId}">${escapeHtml(getDocDisplayName(d))}</option>`).join('')}
+                    </select>
+                    <p id="req-doc-desc" class="text-xs text-slate-500 mt-1.5 min-h-[1rem]"></p>
+                  </div>
+                  <div>
+                    <label for="req-note" class="block text-sm font-semibold text-slate-700 mb-1.5">${t('noteLabel')} <span class="text-slate-400 font-normal">${t('optional')}</span></label>
+                    <textarea id="req-note" rows="3" placeholder="${t('notePh')}"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy text-sm"></textarea>
+                  </div>
+                  <div id="student-form-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5"></div>
+                  <button type="submit" class="w-full bg-jadara-navy hover:bg-jadara-navyDark text-white font-semibold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-sm">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>${t('submitReqBtn')}</span>
+                  </button>
+                  <p class="text-[11px] text-slate-400 leading-snug">${t('reqFormHint')}</p>
+                </form>
+              </section>
+            ` : ''}
+
+            ${showTable ? `
+              <section class="${state.activeTab === 'dashboard' ? 'lg:col-span-8' : ''} bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="list-checks" class="w-4 h-4 text-jadara-navy"></i>
+                    <h2 class="font-bold text-slate-900">${t('myRequestsTitle')}</h2>
+                    <span class="text-xs font-semibold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">${filtered.length}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${statuses.map(s => `
+                      <button type="button" data-student-filter="${s}" class="text-xs font-medium px-2.5 py-1 rounded-full border transition ${state.studentStatusFilter === s ? 'bg-jadara-navy text-white border-jadara-navy' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${getStatusLabel(s)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  ${filtered.length === 0 ? `
+                    <div class="p-10 text-center text-slate-500">
+                      <i data-lucide="inbox" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
+                      <p class="text-sm font-medium">${t('noReqTitle')}</p>
+                      <p class="text-xs mt-1">${t('noReqSub')}</p>
+                    </div>
+                  ` : `
+                    <table class="w-full text-sm text-start">
+                      <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                        <tr>
+                          <th class="px-4 py-3 text-start">${t('thReqNo')}</th>
+                          <th class="px-3 py-3 text-start">${t('thDocType')}</th>
+                          <th class="px-3 py-3 text-start">${t('thDate')}</th>
+                          <th class="px-3 py-3 text-start">${t('thCurrentStatus')}</th>
+                          <th class="px-4 py-3 text-end">${t('thActions')}</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        ${filtered.map(r => {
+                          const doc = getDocTypeById(r.documentTypeId);
+                          const canPrint = r.currentStatus === 'Completed' || r.currentStatus === 'Approved';
+                          return `
+                            <tr class="hover:bg-slate-50/80 transition">
+                              <td class="px-4 py-3.5 font-mono font-semibold text-jadara-navy whitespace-nowrap">${escapeHtml(r.requestNumber)}</td>
+                              <td class="px-3 py-3.5 font-medium text-slate-800">${escapeHtml(getDocDisplayName(doc))}</td>
+                              <td class="px-3 py-3.5 text-slate-500 whitespace-nowrap font-mono text-xs">${escapeHtml(r.requestDate)}</td>
+                              <td class="px-3 py-3.5">${renderStatusBadge(r.currentStatus)}</td>
+                              <td class="px-4 py-3.5 text-end whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                  ${canPrint ? `
+                                    <button type="button" data-print-req="${r.requestId}" data-print-doc="${r.documentTypeId}" class="inline-flex items-center gap-1 text-xs font-bold text-white bg-jadara-green hover:bg-emerald-800 px-2.5 py-1 rounded-lg transition shadow-sm">
+                                      <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                      <span>${t('btnPrintDoc')}</span>
+                                    </button>
+                                  ` : ''}
+                                  <button type="button" data-view-history="${r.requestId}" class="inline-flex items-center gap-1 text-xs font-semibold text-jadara-teal hover:text-jadara-navy px-2.5 py-1 rounded-lg hover:bg-sky-50 transition">
+                                    <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                                    <span>${t('btnTrack')}</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  `}
+                </div>
+                <div class="px-5 py-3 bg-slate-50/50 border-t border-slate-100 text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
+                  <span class="font-semibold">${t('statusValuesLabel')}</span>
+                  <span>${t('stPending')} &bull; ${t('stUnderReview')} &bull; ${t('stApproved')} &bull; ${t('stCompleted')} &bull; ${t('stRejected')}</span>
+                </div>
+              </section>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      const jumpBtn = document.getElementById('student-jump-new');
+      if (jumpBtn) jumpBtn.addEventListener('click', () => { state.activeTab = 'new-request'; render(); });
+
+      const dismissBtn = document.getElementById('dismiss-confirm');
+      if (dismissBtn) dismissBtn.addEventListener('click', () => { state.lastSubmittedReqNum = null; render(); });
+
+      const selectEl = document.getElementById('req-doc-type');
+      const descEl = document.getElementById('req-doc-desc');
+      if (selectEl && descEl) {
+        selectEl.addEventListener('change', () => {
+          const doc = getDocTypeById(Number(selectEl.value));
+          descEl.textContent = doc ? getDocDisplayDesc(doc) : '';
+        });
+      }
+
+      const form = document.getElementById('student-request-form');
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const docTypeId = Number(document.getElementById('req-doc-type').value);
+          const note = document.getElementById('req-note').value.trim();
+          const errEl = document.getElementById('student-form-error');
+          if (!docTypeId) {
+            errEl.textContent = t('reqErrSelectDoc');
+            errEl.classList.remove('hidden');
+            return;
+          }
+          errEl.classList.add('hidden');
+          const id = state.db.nextIds.requestId++;
+          const reqNumber = `REQ-2026-${String(id).padStart(4, '0')}`;
+          state.db.requests.push({
+            requestId: id,
+            requestNumber: reqNumber,
+            studentId: user.userId,
+            documentTypeId: docTypeId,
+            requestDate: todayDate(),
+            note: note || (isAr() ? 'طلب وثيقة تجريبي.' : 'Standard simulated request.'),
+            currentStatus: 'Pending'
+          });
+          state.db.statusHistory.push({
+            historyId: state.db.nextIds.historyId++,
+            requestId: id,
+            status: 'Pending',
+            changedAt: nowStamp(),
+            changedByUserId: user.userId,
+            comment: isAr() ? 'تم تقديم الطلب من قِبَل الطالب.' : 'Request submitted by student.'
+          });
+          state.lastSubmittedReqNum = reqNumber;
+          state.studentStatusFilter = 'All';
+          state.selectedRequestId = id;
+          if (state.activeTab === 'new-request') state.activeTab = 'my-requests';
+          render();
+          showToast(`${t('toastSubmitted')} ${reqNumber} (${t('stPending')}).`, 'success');
+        });
+      }
+
+      document.querySelectorAll('[data-student-filter]').forEach(btn => {
+        btn.addEventListener('click', () => { state.studentStatusFilter = btn.dataset.studentFilter; render(); });
+      });
+      document.querySelectorAll('[data-view-history]').forEach(btn => {
+        btn.addEventListener('click', () => openHistoryModal(Number(btn.dataset.viewHistory)));
+      });
+      document.querySelectorAll('[data-print-req]').forEach(btn => {
+        btn.addEventListener('click', () => openDocumentPreviewModal(Number(btn.dataset.printDoc), Number(btn.dataset.printReq)));
+      });
+    }
+
+    function openHistoryModal(requestId) {
+      const req = state.db.requests.find(r => r.requestId === requestId);
+      if (!req) return;
+      const doc = getDocTypeById(req.documentTypeId);
+      const student = getUserById(req.studentId);
+      const history = getRequestHistory(requestId);
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div>
+            <h3 class="font-bold text-slate-900">${t('trackingTitle')} <span class="font-mono text-jadara-navy">${escapeHtml(req.requestNumber)}</span></h3>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(getDocDisplayName(doc))} &bull; ${escapeHtml(getUserDisplayName(student))}</p>
+          </div>
+          <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            <span class="font-medium text-slate-600">${t('thCurrentStatus')}</span>
+            ${renderStatusBadge(req.currentStatus)}
+          </div>
+          <ol class="relative border-s-2 border-slate-200 ms-2.5 space-y-4">
+            ${history.map(h => {
+              const actor = getUserById(h.changedByUserId);
+              return `
+                <li class="ms-5 relative">
+                  <span class="absolute -start-[27px] top-1 w-3 h-3 rounded-full border-2 border-white shadow ${statusMeta(h.status).dot}"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${renderStatusBadge(h.status)}
+                    <span class="text-xs text-slate-400 font-mono">${escapeHtml(h.changedAt)}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">${escapeHtml(h.comment)}</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${t('updatedBy')} ${escapeHtml(actor ? `${getUserDisplayName(actor)} (${getRoleLabel(getRoleName(actor.roleId))})` : 'System')}</p>
+                </li>
+              `;
+            }).join('')}
+          </ol>
+        </div>
+        <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+          ${(req.currentStatus === 'Completed' || req.currentStatus === 'Approved') ? `
+            <button type="button" id="history-print-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-jadara-green text-white hover:bg-emerald-800 transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>${t('btnPrintDoc')}</span>
+            </button>
+          ` : '<span></span>'}
+          <button type="button" id="modal-close-btn" class="px-4 py-2 text-sm font-semibold rounded-xl bg-jadara-navy text-white hover:bg-jadara-navyDark transition">${t('close')}</button>
+        </div>
+      `);
+      document.getElementById('modal-close-x').addEventListener('click', closeModal);
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      const hp = document.getElementById('history-print-btn');
+      if (hp) hp.addEventListener('click', () => openDocumentPreviewModal(req.documentTypeId, req.requestId));
+    }
+
+    // =========================================================================
+    // View 5.3.3: Employee Dashboard
+    // =========================================================================
+    function renderEmployeeView(user) {
+      const main = document.getElementById('app-main');
+      const allReqs = [...state.db.requests].sort((a, b) => b.requestId - a.requestId);
+
+      const pendingCount = allReqs.filter(r => r.currentStatus === 'Pending').length;
+      const reviewCount = allReqs.filter(r => r.currentStatus === 'Under Review').length;
+      const approvedCount = allReqs.filter(r => r.currentStatus === 'Approved').length;
+      const doneCount = allReqs.filter(r => r.currentStatus === 'Completed' || r.currentStatus === 'Rejected').length;
+
+      const q = state.empSearch.trim().toLowerCase();
+      const filtered = allReqs.filter(r => {
+        if (state.empStatusFilter !== 'All' && r.currentStatus !== state.empStatusFilter) return false;
+        if (!q) return true;
+        const student = getUserById(r.studentId);
+        const doc = getDocTypeById(r.documentTypeId);
+        return (
+          r.requestNumber.toLowerCase().includes(q) ||
+          (student && (student.fullName.toLowerCase().includes(q) || (student.fullNameAr || '').includes(q) || student.studentRef.toLowerCase().includes(q))) ||
+          (doc && (doc.documentName.toLowerCase().includes(q) || (doc.documentNameAr || '').includes(q)))
+        );
+      });
+
+      const selectedReq = allReqs.find(r => r.requestId === state.selectedRequestId) || filtered[0] || null;
+      if (selectedReq && selectedReq.requestId !== state.selectedRequestId) {
+        state.selectedRequestId = selectedReq.requestId;
+      }
+
+      const statuses = ['All', 'Pending', 'Under Review', 'Approved', 'Completed', 'Rejected'];
+
+      main.innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="text-xs font-semibold text-jadara-teal uppercase tracking-wider mb-1">${t('empWorkspace')}</div>
+            <h1 class="text-2xl font-bold text-slate-900">${t('empTitle')}</h1>
+            <p class="text-sm text-slate-500 mt-0.5">${t('empSignedInAs')} <span class="font-semibold text-slate-700">${escapeHtml(getUserDisplayName(user))}</span> &bull; ${t('empSub')}</p>
+          </div>
+
+          ${state.activeTab === 'dashboard' ? `
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-amber-700">${t('kpiPending')}</div>
+                <div class="text-2xl font-extrabold text-amber-600 mt-1">${pendingCount}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-sky-700">${t('kpiUnderReview')}</div>
+                <div class="text-2xl font-extrabold text-sky-600 mt-1">${reviewCount}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-teal-700">${t('kpiApprovedWait')}</div>
+                <div class="text-2xl font-extrabold text-teal-600 mt-1">${approvedCount}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">${t('kpiClosed')}</div>
+                <div class="text-2xl font-extrabold text-slate-800 mt-1">${doneCount}</div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="emp-search" type="text" value="${escapeHtml(state.empSearch)}" placeholder="${t('empSearchPh')}"
+                    class="w-full ps-9 pe-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy" />
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${statuses.map(s => `
+                    <button type="button" data-emp-filter="${s}" class="text-xs font-medium px-2.5 py-1 rounded-full border transition ${state.empStatusFilter === s ? 'bg-jadara-navy text-white border-jadara-navy' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">${getStatusLabel(s)}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                ${filtered.length === 0 ? `
+                  <div class="p-10 text-center text-slate-500 text-sm">${t('noMatchReq')}</div>
+                ` : `
+                  <table class="w-full text-sm text-start">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-3 text-start">${t('thReqNo')}</th>
+                        <th class="px-3 py-3 text-start">${t('thStudentRef')}</th>
+                        <th class="px-3 py-3 text-start">${t('thDocType')}</th>
+                        <th class="px-3 py-3 text-start">${t('thDate')}</th>
+                        <th class="px-4 py-3 text-start">${t('thStatus')}</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${filtered.map(r => {
+                        const student = getUserById(r.studentId);
+                        const doc = getDocTypeById(r.documentTypeId);
+                        const isSel = selectedReq && selectedReq.requestId === r.requestId;
+                        return `
+                          <tr data-select-req="${r.requestId}" class="cursor-pointer transition ${isSel ? 'bg-sky-50 ring-1 ring-inset ring-jadara-navy/30' : 'hover:bg-slate-50'}">
+                            <td class="px-4 py-3 font-mono font-semibold text-jadara-navy whitespace-nowrap">${escapeHtml(r.requestNumber)}</td>
+                            <td class="px-3 py-3">
+                              <div class="font-medium text-slate-800 whitespace-nowrap">${escapeHtml(getUserDisplayName(student))}</div>
+                              <div class="text-[11px] font-mono text-slate-400">${escapeHtml(student ? student.studentRef : '')}</div>
+                            </td>
+                            <td class="px-3 py-3 text-slate-700">${escapeHtml(getDocDisplayName(doc))}</td>
+                            <td class="px-3 py-3 text-slate-500 whitespace-nowrap font-mono text-xs">${escapeHtml(r.requestDate)}</td>
+                            <td class="px-4 py-3">${renderStatusBadge(r.currentStatus)}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                `}
+              </div>
+            </section>
+
+            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-jadara-teal"></i>
+                <h2 class="font-bold text-slate-900">${t('reqDetailsTitle')}</h2>
+              </div>
+              ${!selectedReq ? `
+                <div class="p-8 text-center text-slate-500 text-sm">${t('selectReqHint')}</div>
+              ` : renderEmployeeDetailPanel(selectedReq)}
+            </section>
+          </div>
+        </div>
+      `;
+
+      const searchEl = document.getElementById('emp-search');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          state.empSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const newInput = document.getElementById('emp-search');
+          if (newInput) { newInput.focus(); newInput.setSelectionRange(pos, pos); }
+        });
+      }
+      document.querySelectorAll('[data-emp-filter]').forEach(btn => {
+        btn.addEventListener('click', () => { state.empStatusFilter = btn.dataset.empFilter; render(); });
+      });
+      document.querySelectorAll('[data-select-req]').forEach(row => {
+        row.addEventListener('click', () => { state.selectedRequestId = Number(row.dataset.selectReq); state.empReviewNote = ''; render(); });
+      });
+      const noteEl = document.getElementById('emp-review-note');
+      if (noteEl) noteEl.addEventListener('input', (e) => { state.empReviewNote = e.target.value; });
+      document.querySelectorAll('[data-emp-action]').forEach(btn => {
+        btn.addEventListener('click', () => updateRequestStatus(Number(btn.dataset.reqId), btn.dataset.empAction, user.userId, state.empReviewNote.trim()));
+      });
+      const empPreviewBtn = document.getElementById('emp-preview-doc-btn');
+      if (empPreviewBtn && selectedReq) {
+        empPreviewBtn.addEventListener('click', () => openDocumentPreviewModal(selectedReq.documentTypeId, selectedReq.requestId));
+      }
+    }
+
+    function renderEmployeeDetailPanel(req) {
+      const student = getUserById(req.studentId);
+      const doc = getDocTypeById(req.documentTypeId);
+      const history = getRequestHistory(req.requestId);
+
+      let controlsHtml = '';
+      if (req.currentStatus === 'Pending') {
+        controlsHtml = `
+          <button type="button" data-emp-action="Under Review" data-req-id="${req.requestId}"
+            class="w-full inline-flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm">
+            <i data-lucide="search-check" class="w-4 h-4"></i>
+            <span>${t('btnMarkReview')}</span>
+          </button>
+        `;
+      } else if (req.currentStatus === 'Under Review') {
+        controlsHtml = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-emp-action="Approved" data-req-id="${req.requestId}"
+              class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition shadow-sm">
+              <i data-lucide="thumbs-up" class="w-4 h-4"></i>
+              <span>${t('btnApprove')}</span>
+            </button>
+            <button type="button" data-emp-action="Rejected" data-req-id="${req.requestId}"
+              class="inline-flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition shadow-sm">
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+              <span>${t('btnReject')}</span>
+            </button>
+          </div>
+        `;
+      } else if (req.currentStatus === 'Approved') {
+        controlsHtml = `
+          <button type="button" data-emp-action="Completed" data-req-id="${req.requestId}"
+            class="w-full inline-flex items-center justify-center gap-2 bg-jadara-green hover:bg-emerald-800 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition shadow-sm">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>${t('btnMarkCompleted')}</span>
+          </button>
+          <p class="text-[11px] text-slate-500 mt-1.5 text-center">${t('fr12Hint')}</p>
+        `;
+      } else {
+        controlsHtml = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            <span>${t('finalizedNote')} <strong>${getStatusLabel(req.currentStatus)}</strong>. ${t('finalizedNote2')}</span>
+          </div>
+        `;
+      }
+
+      const showNoteInput = ['Pending', 'Under Review', 'Approved'].includes(req.currentStatus);
+
+      return `
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-mono text-lg font-extrabold text-jadara-navy">${escapeHtml(req.requestNumber)}</div>
+              <div class="text-sm font-semibold text-slate-800 mt-0.5">${escapeHtml(getDocDisplayName(doc))}</div>
+            </div>
+            ${renderStatusBadge(req.currentStatus)}
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <div class="text-slate-400 font-semibold">${t('lblStudent')}</div>
+              <div class="font-semibold text-slate-800 mt-0.5">${escapeHtml(getUserDisplayName(student))}</div>
+            </div>
+            <div>
+              <div class="text-slate-400 font-semibold">${t('lblStudentRef')}</div>
+              <div class="font-mono font-semibold text-slate-800 mt-0.5">${escapeHtml(student ? student.studentRef : '')}</div>
+            </div>
+            <div>
+              <div class="text-slate-400 font-semibold">${t('lblReqDate')}</div>
+              <div class="font-semibold text-slate-800 mt-0.5 font-mono">${escapeHtml(req.requestDate)}</div>
+            </div>
+            <div>
+              <div class="text-slate-400 font-semibold">${t('lblNote')}</div>
+              <div class="text-slate-700 mt-0.5">${escapeHtml(req.note || '—')}</div>
+            </div>
+          </div>
+
+          <button type="button" id="emp-preview-doc-btn" class="w-full inline-flex items-center justify-center gap-2 border border-jadara-navy/30 bg-sky-50/70 hover:bg-sky-100 text-jadara-navy font-semibold py-2 px-3 rounded-xl text-xs transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>${t('btnPreviewSample')}</span>
+          </button>
+
+          <div class="space-y-2.5">
+            ${showNoteInput ? `
+              <div>
+                <label for="emp-review-note" class="block text-xs font-semibold text-slate-600 mb-1">${t('lblReviewComment')}</label>
+                <input id="emp-review-note" type="text" value="${escapeHtml(state.empReviewNote)}" placeholder="${t('reviewCommentPh')}"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy" />
+              </div>
+            ` : ''}
+            ${controlsHtml}
+          </div>
+
+          <div class="pt-4 border-t border-slate-200">
+            <h3 class="text-xs font-bold text-slate-500 mb-3">${t('d4LogTitle')}</h3>
+            <ol class="relative border-s-2 border-slate-200 ms-2 space-y-3">
+              ${history.map(h => {
+                const actor = getUserById(h.changedByUserId);
+                return `
+                  <li class="ms-4 relative">
+                    <span class="absolute -start-[23px] top-1 w-2.5 h-2.5 rounded-full border-2 border-white ${statusMeta(h.status).dot}"></span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-bold text-slate-800">${escapeHtml(getStatusLabel(h.status))}</span>
+                      <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(h.changedAt)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600">${escapeHtml(h.comment)}</p>
+                    <p class="text-[10px] text-slate-400">${escapeHtml(actor ? getUserDisplayName(actor) : 'System')}</p>
+                  </li>
+                `;
+              }).join('')}
+            </ol>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateRequestStatus(requestId, newStatus, actorUserId, customNote) {
+      const req = state.db.requests.find(r => r.requestId === requestId);
+      if (!req) return;
+      const defaultsEn = {
+        'Under Review': 'Employee started reviewing the request.',
+        'Approved': 'Request approved by employee; awaiting simulated completion.',
+        'Rejected': 'Request rejected during employee review.',
+        'Completed': 'Simulated document processing finished.'
+      };
+      const defaultsAr = {
+        'Under Review': 'بدأ الموظف مراجعة الطلب.',
+        'Approved': 'تمت الموافقة على الطلب وبانتظار إنهاء المعالجة.',
+        'Rejected': 'تم رفض الطلب أثناء المراجعة.',
+        'Completed': 'اكتملت المعالجة التجريبية للوثيقة وأصبحت جاهزة للطباعة.'
+      };
+      req.currentStatus = newStatus;
+      state.db.statusHistory.push({
+        historyId: state.db.nextIds.historyId++,
+        requestId: req.requestId,
+        status: newStatus,
+        changedAt: nowStamp(),
+        changedByUserId: actorUserId,
+        comment: customNote || (isAr() ? defaultsAr[newStatus] : defaultsEn[newStatus]) || newStatus
+      });
+      state.empReviewNote = '';
+      render();
+      showToast(`${req.requestNumber} ${t('toastUpdated')} "${getStatusLabel(newStatus)}" ${t('toastLogged')}`, newStatus === 'Rejected' ? 'warning' : 'success');
+    }
+
+    // =========================================================================
+    // View 5.3.4: Administrator Dashboard
+    // =========================================================================
+    function renderAdminView(user) {
+      const main = document.getElementById('app-main');
+      const totalUsers = state.db.users.length;
+      const activeDocs = state.db.documentTypes.filter(d => d.isActive).length;
+      const totalRequests = state.db.requests.length;
+      const totalHistory = state.db.statusHistory.length;
+
+      const showUsers = state.activeTab === 'dashboard' || state.activeTab === 'manage-users';
+      const showDocs = state.activeTab === 'dashboard' || state.activeTab === 'manage-docs';
+      const recentLogs = [...state.db.statusHistory].sort((a, b) => b.historyId - a.historyId).slice(0, 8);
+
+      main.innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="text-xs font-semibold text-jadara-green uppercase tracking-wider mb-1">${t('adminWorkspace')}</div>
+            <h1 class="text-2xl font-bold text-slate-900">${t('adminTitle')}</h1>
+            <p class="text-sm text-slate-500 mt-0.5">${t('empSignedInAs')} <span class="font-semibold text-slate-700">${escapeHtml(getUserDisplayName(user))}</span> &bull; ${t('adminSub')}</p>
+          </div>
+
+          ${state.activeTab === 'dashboard' ? `
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">${t('kpiUsers')}</div>
+                <div class="text-2xl font-extrabold text-jadara-navy mt-1">${totalUsers}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-emerald-700">${t('kpiActiveDocs')}</div>
+                <div class="text-2xl font-extrabold text-jadara-green mt-1">${activeDocs} / ${state.db.documentTypes.length}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">${t('kpiTotalReq')}</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalRequests}</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                <div class="text-xs font-medium text-slate-500">${t('kpiAuditLogs')}</div>
+                <div class="text-2xl font-extrabold text-jadara-teal mt-1">${totalHistory}</div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 ${state.activeTab === 'dashboard' ? 'lg:grid-cols-12' : ''} gap-6 items-start">
+            ${showUsers ? `
+              <section class="${state.activeTab === 'dashboard' ? 'lg:col-span-7' : ''} bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-jadara-navy"></i>
+                    <h2 class="font-bold text-slate-900">${t('userRoleMgmt')}</h2>
+                  </div>
+                  <button type="button" id="btn-add-user" class="inline-flex items-center gap-1.5 bg-jadara-navy hover:bg-jadara-navyDark text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                    <span>${t('btnAddUser')}</span>
+                  </button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm text-start">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-5 py-3 text-start">${t('thUsername')}</th>
+                        <th class="px-4 py-3 text-start">${t('thFullName')}</th>
+                        <th class="px-4 py-3 text-start">${t('thAssignedRole')}</th>
+                        <th class="px-5 py-3 text-end">${t('thAction')}</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${state.db.users.map(u => {
+                        const rName = getRoleName(u.roleId);
+                        const rCls = rName === 'Administrator' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : rName === 'Employee' ? 'bg-cyan-100 text-cyan-800 border-cyan-200' : 'bg-sky-100 text-sky-800 border-sky-200';
+                        return `
+                          <tr class="hover:bg-slate-50 transition">
+                            <td class="px-5 py-3 font-mono text-xs font-semibold text-slate-700">${escapeHtml(u.username)}</td>
+                            <td class="px-4 py-3">
+                              <div class="font-medium text-slate-800">${escapeHtml(getUserDisplayName(u))}</div>
+                              <div class="text-[11px] font-mono text-slate-400">${escapeHtml(u.studentRef)}</div>
+                            </td>
+                            <td class="px-4 py-3"><span class="status-badge border ${rCls}">${escapeHtml(getRoleLabel(rName))}</span></td>
+                            <td class="px-5 py-3 text-end">
+                              <button type="button" data-edit-user="${u.userId}" class="inline-flex items-center gap-1 text-xs font-semibold text-jadara-navy hover:bg-sky-50 px-2.5 py-1 rounded-lg transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <span>${t('btnEdit')}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ` : ''}
+
+            ${showDocs ? `
+              <section class="${state.activeTab === 'dashboard' ? 'lg:col-span-5' : 'max-w-3xl'} bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="folder-cog" class="w-4 h-4 text-jadara-green"></i>
+                    <h2 class="font-bold text-slate-900">${t('docCategories')}</h2>
+                  </div>
+                  <button type="button" id="btn-add-doc" class="inline-flex items-center gap-1.5 bg-jadara-green hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>${t('btnAdd')}</span>
+                  </button>
+                </div>
+                <div class="divide-y divide-slate-100">
+                  ${state.db.documentTypes.map(d => `
+                    <div class="p-4 flex items-start justify-between gap-3 hover:bg-slate-50/70 transition">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-semibold text-sm text-slate-800">${escapeHtml(getDocDisplayName(d))}</span>
+                          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${d.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${d.isActive ? t('active') : t('inactive')}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">${escapeHtml(getDocDisplayDesc(d))}</p>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-toggle-doc="${d.documentTypeId}" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 transition text-slate-700">
+                          ${d.isActive ? t('btnDisable') : t('btnEnable')}
+                        </button>
+                        <button type="button" data-edit-doc="${d.documentTypeId}" class="p-1.5 rounded-lg text-jadara-navy hover:bg-sky-50 transition" title="${t('btnEdit')}">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="px-5 py-3 bg-slate-50/60 border-t border-slate-100 text-[11px] text-slate-500">
+                  ${t('syncHint')}
+                </div>
+              </section>
+            ` : ''}
+          </div>
+
+          ${state.activeTab === 'dashboard' ? `
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2">
+                <i data-lucide="scroll-text" class="w-4 h-4 text-jadara-teal"></i>
+                <h2 class="font-bold text-slate-900">${t('auditTrailTitle')}</h2>
+                <span class="text-xs text-slate-400 font-normal ms-1">${t('auditTrailSub')}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-start">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="px-5 py-2.5 text-start">${t('thTimestamp')}</th>
+                      <th class="px-4 py-2.5 text-start">${t('thReqNo')}</th>
+                      <th class="px-4 py-2.5 text-start">${t('thNewStatus')}</th>
+                      <th class="px-4 py-2.5 text-start">${t('thChangedBy')}</th>
+                      <th class="px-5 py-2.5 text-start">${t('thComment')}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${recentLogs.map(h => {
+                      const req = state.db.requests.find(r => r.requestId === h.requestId);
+                      const actor = getUserById(h.changedByUserId);
+                      return `
+                        <tr class="hover:bg-slate-50/70">
+                          <td class="px-5 py-2.5 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(h.changedAt)}</td>
+                          <td class="px-4 py-2.5 font-mono font-semibold text-jadara-navy whitespace-nowrap">${escapeHtml(req ? req.requestNumber : '—')}</td>
+                          <td class="px-4 py-2.5">${renderStatusBadge(h.status)}</td>
+                          <td class="px-4 py-2.5 text-slate-700 whitespace-nowrap">${escapeHtml(actor ? getUserDisplayName(actor) : 'System')}</td>
+                          <td class="px-5 py-2.5 text-slate-600">${escapeHtml(h.comment)}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ` : ''}
+        </div>
+      `;
+
+      const addUserBtn = document.getElementById('btn-add-user');
+      if (addUserBtn) addUserBtn.addEventListener('click', () => openUserModal(null));
+      document.querySelectorAll('[data-edit-user]').forEach(btn => {
+        btn.addEventListener('click', () => openUserModal(Number(btn.dataset.editUser)));
+      });
+      const addDocBtn = document.getElementById('btn-add-doc');
+      if (addDocBtn) addDocBtn.addEventListener('click', () => openDocModal(null));
+      document.querySelectorAll('[data-edit-doc]').forEach(btn => {
+        btn.addEventListener('click', () => openDocModal(Number(btn.dataset.editDoc)));
+      });
+      document.querySelectorAll('[data-toggle-doc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const doc = getDocTypeById(Number(btn.dataset.toggleDoc));
+          if (!doc) return;
+          doc.isActive = !doc.isActive;
+          render();
+          showToast(`"${getDocDisplayName(doc)}" ${t('toastDocStatus')} ${doc.isActive ? t('active') : t('inactive')}.`, 'info');
+        });
+      });
+    }
+
+    function openUserModal(userId) {
+      const existing = userId ? getUserById(userId) : null;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <h3 class="font-bold text-slate-900">${existing ? t('editUserRole') : t('addNewUser')}</h3>
+          <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="user-modal-form" class="p-6 space-y-4">
+          <div id="user-modal-err" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5"></div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">${t('username')} <span class="text-rose-500">*</span></label>
+            <input id="um-username" type="text" value="${escapeHtml(existing ? existing.username : '')}" ${existing ? 'disabled' : ''} placeholder="20250999"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm ${existing ? 'bg-slate-100 text-slate-500' : 'bg-white focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy focus:outline-none'}" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">${t('thFullName')} <span class="text-rose-500">*</span></label>
+            <input id="um-fullname" type="text" value="${escapeHtml(existing ? getUserDisplayName(existing) : '')}"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">${t('refIdLabel')} <span class="text-slate-400 font-normal">${t('refIdOpt')}</span></label>
+            <input id="um-ref" type="text" value="${escapeHtml(existing ? existing.studentRef : '')}" placeholder="20250999"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">${t('thAssignedRole')} <span class="text-rose-500">*</span></label>
+            <select id="um-role" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-jadara-navy/30 focus:border-jadara-navy focus:outline-none">
+              ${state.db.roles.map(r => `<option value="${r.roleId}" ${existing && existing.roleId === r.roleId ? 'selected' : ''}>${escapeHtml(getRoleLabel(r.roleName))}</option>`).join('')}
+            </select>
+          </div>
+          ${!existing ? `<p class="text-[11px] text-slate-400">${t('defaultPwHint')} <code>password123</code></p>` : ''}
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" id="modal-cancel-btn" class="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 transition">${t('cancel')}</button>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-xl bg-jadara-navy text-white hover:bg-jadara-navyDark transition">${t('saveChanges')}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modal-close-x').addEventListener('click', closeModal);
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+      document.getElementById('user-modal-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('um-username').value.trim();
+        const fullNameVal = document.getElementById('um-fullname').value.trim();
+        const studentRef = document.getElementById('um-ref').value.trim() || `USR-${state.db.nextIds.userId}`;
+        const roleId = Number(document.getElementById('um-role').value);
+        const err = document.getElementById('user-modal-err');
+
+        if (!fullNameVal || (!existing && !username)) {
+          err.textContent = t('errRequired'); err.classList.remove('hidden'); return;
+        }
+        if (!existing && state.db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+          err.textContent = t('errDupUser'); err.classList.remove('hidden'); return;
+        }
+        if (existing) {
+          if (isAr()) existing.fullNameAr = fullNameVal; else existing.fullName = fullNameVal;
+          existing.studentRef = studentRef;
+          existing.roleId = roleId;
+          closeModal(); render(); showToast(fullNameVal, 'success');
+        } else {
+          state.db.users.push({
+            userId: state.db.nextIds.userId++,
+            username, password: 'password123',
+            fullName: fullNameVal, fullNameAr: fullNameVal,
+            studentRef, roleId
+          });
+          closeModal(); render(); showToast(`${fullNameVal} (${getRoleLabel(getRoleName(roleId))})`, 'success');
+        }
+      });
+    }
+
+    function openDocModal(docTypeId) {
+      const existing = docTypeId ? getDocTypeById(docTypeId) : null;
+      openModal(`
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <h3 class="font-bold text-slate-900">${existing ? t('editDocCat') : t('addDocCat')}</h3>
+          <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form id="doc-modal-form" class="p-6 space-y-4">
+          <div id="doc-modal-err" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5"></div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">${t('catName')} <span class="text-rose-500">*</span></label>
+            <input id="dm-name" type="text" value="${escapeHtml(existing ? getDocDisplayName(existing) : '')}"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-jadara-green/30 focus:border-jadara-green focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">${t('catDesc')}</label>
+            <textarea id="dm-desc" rows="2"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-jadara-green/30 focus:border-jadara-green focus:outline-none">${escapeHtml(existing ? getDocDisplayDesc(existing) : '')}</textarea>
+          </div>
+          <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <input id="dm-active" type="checkbox" ${!existing || existing.isActive ? 'checked' : ''} class="rounded border-slate-300 text-jadara-green focus:ring-jadara-green" />
+            <span>${t('catActiveChk')}</span>
+          </label>
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" id="modal-cancel-btn" class="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 transition">${t('cancel')}</button>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-xl bg-jadara-green text-white hover:bg-emerald-800 transition">${t('saveChanges')}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modal-close-x').addEventListener('click', closeModal);
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+      document.getElementById('doc-modal-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('dm-name').value.trim();
+        const desc = document.getElementById('dm-desc').value.trim() || (isAr() ? 'فئة وثيقة طلابية تجريبية.' : 'Simulated student document category.');
+        const isActive = document.getElementById('dm-active').checked;
+        const err = document.getElementById('doc-modal-err');
+
+        if (!name) { err.textContent = t('errDocNameReq'); err.classList.remove('hidden'); return; }
+        const dup = state.db.documentTypes.some(d =>
+          (d.documentName.toLowerCase() === name.toLowerCase() || (d.documentNameAr || '').toLowerCase() === name.toLowerCase()) &&
+          (!existing || d.documentTypeId !== existing.documentTypeId)
+        );
+        if (dup) { err.textContent = t('errDupDoc'); err.classList.remove('hidden'); return; }
+        if (existing) {
+          if (isAr()) { existing.documentNameAr = name; existing.descriptionAr = desc; }
+          else { existing.documentName = name; existing.description = desc; }
+          existing.isActive = isActive;
+          closeModal(); render(); showToast(name, 'success');
+        } else {
+          state.db.documentTypes.push({
+            documentTypeId: state.db.nextIds.documentTypeId++,
+            code: 'enrollment',
+            documentName: name, documentNameAr: name,
+            description: desc, descriptionAr: desc,
+            isActive
+          });
+          closeModal(); render(); showToast(name, 'success');
+        }
+      });
+    }
+
+    // =========================================================================
+    // Main Render Dispatcher
+    // =========================================================================
+    function render() {
+      applyDir();
+      renderHeader();
+      const user = getCurrentUser();
+      if (!user) {
+        renderLoginView();
+      } else if (state.activeTab === 'templates') {
+        renderTemplatesPage();
+      } else {
+        const roleName = getRoleName(user.roleId);
+        if (roleName === 'Student') renderStudentView(user);
+        else if (roleName === 'Employee') renderEmployeeView(user);
+        else renderAdminView(user);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    render();
+  </script>
+</body>
+</html>
